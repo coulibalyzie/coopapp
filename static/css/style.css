@@ -2107,3 +2107,135 @@ textarea:focus-visible {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* Conteneur principal */
+.stock-dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+    width: 100%;
+    margin-top: 20px;
+}
+
+/* Carte individuelle */
+.stock-card {
+    background: #ffffff;
+    border-radius: 22px;
+    padding: 25px;
+    border-left: 6px solid #f59a23;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.045);
+    min-width: 0;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.stock-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+}
+
+/* Icône */
+.stock-icon {
+    width: 55px;
+    height: 55px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff3e5;
+    border-radius: 16px;
+    font-size: 30px;
+    margin-bottom: 18px;
+}
+
+/* Nom du produit */
+.stock-card h3 {
+    font-size: 23px;
+    font-weight: 700;
+    color: #202b3a;
+    margin: 0 0 22px;
+    text-transform: capitalize;
+}
+
+/* Bloc des indicateurs */
+.stock-values {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Chaque indicateur */
+.stock-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    background: #f7f8fa;
+    border-radius: 15px;
+    padding: 18px 16px;
+    min-width: 0;
+    min-height: 78px;
+}
+
+/* Libellé */
+.stock-item-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: #343b46;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.stock-item-icon {
+    font-size: 19px;
+    flex-shrink: 0;
+}
+
+/* Valeur numérique */
+.stock-item-value {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Nombre */
+.stock-item-value strong {
+    font-size: clamp(17px, 2vw, 22px);
+    font-weight: 800;
+    color: #326b35;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+/* Unité */
+.stock-item-value span {
+    font-size: 13px;
+    color: #606b78;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Adaptation mobile */
+@media (max-width: 480px) {
+    .stock-dashboard {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .stock-card {
+        padding: 20px;
+    }
+
+    .stock-item {
+        padding: 16px 13px;
+        gap: 8px;
+    }
+
+    .stock-item-label {
+        font-size: 13px;
+    }
+}

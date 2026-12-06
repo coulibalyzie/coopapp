@@ -236,6 +236,7 @@
                 <div class="line"></div>
             </div>
         </div>
+        
         <div class="stock-dashboard">
 
             {% for stock in stocks %}
@@ -247,14 +248,33 @@
                 <h3>{{ stock[0] }}</h3>
 
                 <div class="stock-values">
-                    
+
+                    <!-- Poids total -->
                     <div class="stock-item">
-                        ⚖️ Poids total en stock <strong>{{ format_number_after(format_number(stock[1])) }}</strong> Kg
+                        <div class="stock-item-label">
+                            <span class="stock-item-icon">⚖️</span>
+                            <span>Poids total en stock</span>
+                        </div>
+
+                        <div class="stock-item-value">
+                            <strong>{{ format_number_after(format_number(stock[1])) }}</strong>
+                            <span>Kg</span>
+                        </div>
                     </div>
 
+                    <!-- Nombre de sacs -->
                     <div class="stock-item">
-                        📦 Sacs total en stock <strong>{{ format_number_after(format_number(stock[2])) }}</strong> sacs
+                        <div class="stock-item-label">
+                            <span class="stock-item-icon">📦</span>
+                            <span>Sacs total en stock</span>
+                        </div>
+
+                        <div class="stock-item-value">
+                            <strong>{{ format_number_after(format_number(stock[2])) }}</strong>
+                            <span>sacs</span>
+                        </div>
                     </div>
+
                 </div>
 
             </div>
@@ -262,6 +282,7 @@
             {% endfor %}
 
         </div>
+
         <div class="section-header">
             <div class="section-title">
                 <span class="section-accent"></span>

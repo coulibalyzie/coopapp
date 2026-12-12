@@ -61,13 +61,13 @@ def clean_number(value):
     if value == None or value == "None":
         return 0
     
-    return int(float(str(value).replace(" ", "")))
+    return float(str(value).replace(" ", ""))
 def format_number_after(value):
         if value is None or str(value).strip() == "":
             return ""
         if value == 'None':
             return ""
-        return "{:,}".format(int(str(value).replace(" ", ""))).replace(",", " ")
+        return "{:,}".format(float(str(value).replace(" ", ""))).replace(",", " ")
 
 def recalculate_fiche_pisteur(pisteur, campagne):
     conn = get_db_connection()
@@ -666,13 +666,6 @@ def select_client(nom, campagne):
                 "resultat": 0,
                 "sac": 0
             }
-    def format_number(value):
-        if value is None or str(value).strip() == "":
-            return ""
-        if value == 'None':
-            return ""
-        return "{:,}".format(int(str(value).replace(" ", ""))).replace(",", " ")
-
     # On prend la dernière ligne de la campagne
     # pour récupérer les valeurs cumulées finales
     if client_fiche :
@@ -715,7 +708,7 @@ def select_client(nom, campagne):
     return render_template(
         "select_client.html",
         campagne_selected = campagne, totals=totals, client_info = client_info, nom_client = nom,  client_select = client_fiche, user = session["user"],
-        role = session["role"], format_number=format_number, format_number_after=format_number_after, photo=user_photo["photo"] if user_photo else None)
+        role = session["role"], format_number=clean_number, format_number_after=format_number_after, photo=user_photo["photo"] if user_photo else None)
 @app.route("/clients/<nom>")
 def voir_client(nom):
     conn = get_db_connection()
@@ -1406,13 +1399,13 @@ def edit_fiche_pisteur(id):
 def update_fiche_pisteur(id):
     date = request.form["date"]
 
-    prix = int(request.form["prix"].replace(" ", ""))
-    poids_net = int(request.form["poids_net"].replace(" ", ""))
+    prix = float(request.form["prix"].replace(" ", ""))
+    poids_net = float(request.form["poids_net"].replace(" ", ""))
 
-    debit = int(request.form["debit"].replace(" ", ""))
+    debit = float(request.form["debit"].replace(" ", ""))
 
-    sac_reçu = int(request.form["sac_reçu"].replace(" ", ""))
-    sac_livre = int(request.form["sac_livre"].replace(" ", ""))
+    sac_reçu = float(request.form["sac_reçu"].replace(" ", ""))
+    sac_livre = float(request.form["sac_livre"].replace(" ", ""))
 
     detail = request.form["detail"]
     campagne = request.form["campagne"]
@@ -1448,7 +1441,7 @@ def add_fiche_pisteur():
     pisteur = request.form["pisteur"]
     date = request.form["date"]
 
-    prix = request.form["prix"]
+    prix = float(request.form["prix"].replace(" ", ""))
     poids_net = request.form["poids_net"]
 
     debit = request.form["debit"]

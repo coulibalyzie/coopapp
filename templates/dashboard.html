@@ -237,30 +237,40 @@
             </div>
         </div>
         
-        
         <div class="stock-dashboard">
 
             {% for stock in stocks %}
 
                 <div class="stock-card">
+
                     <!-- Icône et nom du stock -->
                     <div class="stock-icon">
                         🌰
                     </div>
-
                     <h3>{{ stock[0] }}</h3>
-
                     <div class="stock-values">
+                        {% if stock[0] == "sacherie" %}
+                            <!-- Stock de sacherie : nombre de colis -->
+                            <div class="stock-item">
+                                <div class="stock-item-label">
+                                    <span class="stock-item-icon">📦</span>
+                                    <span>Colis total en stock</span>
+                                </div>
 
-                        {% if stock[0] != "sacherie" %}
-
-                            <!-- Poids total : uniquement pour les produits autres que la sacherie -->
+                                <div class="stock-item-value">
+                                    <strong>
+                                        {{ format_number_after(format_number(stock[2] / 25)) }}
+                                    </strong>
+                                    <span>colis</span>
+                                </div>
+                            </div>
+                        {% else %}
+                            <!-- Poids total en stock -->
                             <div class="stock-item">
                                 <div class="stock-item-label">
                                     <span class="stock-item-icon">⚖️</span>
                                     <span>Poids total en stock</span>
                                 </div>
-
                                 <div class="stock-item-value">
                                     <strong>
                                         {{ format_number_after(format_number(stock[1])) }}
@@ -268,32 +278,25 @@
                                     <span>Kg</span>
                                 </div>
                             </div>
+                            <!-- Nombre total de sacs -->
+                            <div class="stock-item">
+                                <div class="stock-item-label">
+                                    <span class="stock-item-icon">📦</span>
+                                    <span>Sacs total en stock</span>
+                                </div>
 
+                                <div class="stock-item-value">
+                                    <strong>
+                                        {{ format_number_after(format_number(stock[2])) }}
+                                    </strong>
+                                    <span>sacs</span>
+                                </div>
+                            </div>
                         {% endif %}
-
-                        <!-- Nombre total de sacs : commun aux deux types de stock -->
-                        <div class="stock-item">
-                            <div class="stock-item-label">
-                                <span class="stock-item-icon">📦</span>
-                                <span>Sacs total en stock</span>
-                            </div>
-
-                            <div class="stock-item-value">
-                                <strong>
-                                    {{ format_number_after(format_number(stock[2])) }}
-                                </strong>
-                                <span>sacs</span>
-                            </div>
-                        </div>
-
                     </div>
-
                 </div>
-
             {% endfor %}
-
         </div>
-
 
         <div class="section-header">
             <div class="section-title">

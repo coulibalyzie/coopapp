@@ -251,7 +251,11 @@
                                     {{ format_number(row.solde) }}
                                 </strong>
                             </td>
-                            <td>{{ format_number(row.sac_restant) }}</td>
+                            <td class="stock-value">
+                                <strong class="{{ 'negative' if row.sac_restant|float < 0 else 'positive' }}">
+                                    {{ format_number(row.sac_restant) }}
+                                </strong>
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>

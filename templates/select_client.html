@@ -350,7 +350,11 @@
                         </td>
                         <td>{{ format_number_after(format_number(c.sac_reçu)) }}</td>
                         <td>{{ format_number_after(format_number(c.sac_livre)) }}</td>
-                        <td>{{ format_number_after(format_number(c.sac_restant)) }}</td>
+                        <td class="stock-value">
+                            <strong class="{{ 'negative' if c.sac_restant|float < 0 else 'positive' }}">
+                                {{ format_number_after(format_number(c.sac_restant)) }}
+                            </strong>
+                        </td>
                         <td>{{ c.campagne }}</td>                        
                         <td>
                             <button class="edit-btn"><a href="/clients/edit_fiche/{{ c.id }}">✏️ Modifier</a></button>

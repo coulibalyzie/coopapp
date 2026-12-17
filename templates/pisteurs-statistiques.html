@@ -246,7 +246,11 @@
                             <td>{{ format_number(row.poids_cumul) }}</td>
                             <td>{{ format_number(row.debit_cumul) }}</td>
                             <td>{{ format_number(row.credit_cumul) }}</td>
-                            <td>{{ format_number(row.solde) }}</td>
+                            <td class="stock-value">
+                                <strong class="{{ 'negative' if row.solde < 0 else 'positive' }}">
+                                    {{ format_number(row.solde) }}
+                                </strong>
+                            </td>
                             <td>{{ format_number(row.sac_restant) }}</td>
                         </tr>
                         {% endfor %}

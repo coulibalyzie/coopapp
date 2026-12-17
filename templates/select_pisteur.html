@@ -326,7 +326,11 @@
                         <td>{{ format_number_after(format_number(c.debit_cumul)) }}</td>
                         <td>{{ format_number_after(format_number(c.credit)) }}</td>
                         <td>{{ format_number_after(format_number(c.credit_cumul)) }}</td>
-                        <td>{{ format_number_after(format_number(c.solde)) }}</td>
+                        <td class="stock-value">
+                            <strong class="{{ 'negative' if c.solde < 0 else 'positive' }}">
+                                {{ format_number_after(format_number(c.solde)) }}
+                            </strong>
+                        </td>
                         <td>{{ format_number_after(format_number(c.sac_reçu)) }}</td>
                         <td>{{ format_number_after(format_number(c.sac_livre)) }}</td>
                         <td>{{ format_number_after(format_number(c.sac_restant)) }}</td>

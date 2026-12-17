@@ -247,7 +247,11 @@
                             <td>{{ format_number(row.cumul) }}</td>
                             <td>{{ format_number(row.cumul_poids_net) }}</td>
                             <td>{{ format_number(row.cumul_montant_livraison) }}</td>
-                            <td>{{ format_number(row.resultat_livraison) }}</td>
+                            <td class="stock-value">
+                                <strong class="{{ 'negative' if row.resultat_livraison < 0 else 'positive' }}">
+                                    {{ format_number(row.resultat_livraison) }}
+                                </strong>
+                            </td>
                             <td>{{ format_number(row.sac_restant) }}</td>
                         </tr>
                         {% endfor %}

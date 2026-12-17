@@ -418,7 +418,6 @@ def verify_login():
             session["user"] = user["username"]
             session["role"] = user["role"]
 
-            flash("Connexion réussie !", "success")
             return redirect("/dashboard")
 
         elif result == "invalid":

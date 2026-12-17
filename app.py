@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, redirect, session, url_for, flash, send_file
 import mysql.connector
 import json
-import hashlib
+
 import pandas as pd
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle
 from reportlab.lib import colors
@@ -9,9 +9,13 @@ from reportlab.platypus import Image, Spacer, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
 from datetime import datetime
 from reportlab.lib.pagesizes import letter, landscape
+
 import secrets
+import hmac
+import hashlib
 from datetime import datetime, timedelta
-from mail import send_reset_email
+
+from mail import send_reset_email, send_verification_code
 from config import Config
 
 app = Flask(__name__)
@@ -213,25 +217,269 @@ def recalculate_fiche_client(client, campagne):
 
     conn.commit()
 
+def generate_otp():
+    """Génère un code aléatoire à 6 chiffres."""
+    return f"{secrets.randbelow(1000000):06d}"
+
+
+def hash_otp(code):
+    """Calcule l'empreinte HMAC du code."""
+    secret = Config.LOGIN_OTP_SECRET
+
+    if not secret:
+        raise RuntimeError("LOGIN_OTP_SECRET n'est pas configuré.")
+
+    return hmac.new(
+        secret.encode("utf-8"),
+        code.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+
+def create_login_verification(user_id, email):
+    """Crée et envoie un nouveau code de vérification."""
+
+    code = generate_otp()
+    code_hash = hash_otp(code)
+
+    expiration = datetime.now() + timedelta(minutes=5)
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        # Supprimer les anciens codes de cet utilisateur
+        cursor.execute(
+            "DELETE FROM login_verification WHERE user_id = %s",
+            (user_id,)
+        )
+
+        # Enregistrer le nouveau code
+        cursor.execute("""
+            INSERT INTO login_verification
+            (user_id, code_hash, expiration, attempts)
+            VALUES (%s, %s, %s, 0)
+        """, (user_id, code_hash, expiration))
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    # Envoyer le code après l'enregistrement en base
+    try:
+        send_verification_code(email, code)
+
+    except Exception:
+        # Invalider le code si l'envoi échoue
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        try:
+            cursor.execute(
+                "DELETE FROM login_verification WHERE user_id = %s",
+                (user_id,)
+            )
+            conn.commit()
+        finally:
+            cursor.close()
+            conn.close()
+
+        raise
+
+
+def verify_login_code(user_id, submitted_code):
+    """Vérifie le code OTP d'un utilisateur."""
+
+    if not submitted_code or not submitted_code.isdigit() or len(submitted_code) != 6:
+        return "invalid"
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        # Verrouiller la ligne pendant la vérification
+        cursor.execute("""
+            SELECT *
+            FROM login_verification
+            WHERE user_id = %s
+            FOR UPDATE
+        """, (user_id,))
+
+        verification = cursor.fetchone()
+
+        if not verification:
+            conn.commit()
+            return "not_found"
+
+        # Vérifier le nombre de tentatives
+        if verification["attempts"] >= 5:
+            cursor.execute("""
+                DELETE FROM login_verification
+                WHERE user_id = %s
+            """, (user_id,))
+            conn.commit()
+            return "locked"
+
+        # Vérifier l'expiration
+        if verification["expiration"] <= datetime.now():
+            cursor.execute("""
+                DELETE FROM login_verification
+                WHERE user_id = %s
+            """, (user_id,))
+            conn.commit()
+            return "expired"
+
+        # Comparer les empreintes
+        submitted_hash = hash_otp(submitted_code)
+
+        if hmac.compare_digest(
+            submitted_hash,
+            verification["code_hash"]
+        ):
+            cursor.execute("""
+                DELETE FROM login_verification
+                WHERE user_id = %s
+            """, (user_id,))
+            conn.commit()
+            return "valid"
+
+        # Incrémenter les tentatives incorrectes
+        new_attempts = verification["attempts"] + 1
+
+        if new_attempts >= 5:
+            cursor.execute("""
+                DELETE FROM login_verification
+                WHERE user_id = %s
+            """, (user_id,))
+            conn.commit()
+            return "locked"
+
+        cursor.execute("""
+            UPDATE login_verification
+            SET attempts = %s
+            WHERE user_id = %s
+        """, (new_attempts, user_id))
+
+        conn.commit()
+        return "invalid"
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        conn.close()
+@app.route("/verify-login", methods=["GET", "POST"])
+def verify_login():
+
+    # Vérifier qu'une connexion est en attente
+    user_id = session.get("pending_user_id")
+
+    if not user_id:
+        flash("Aucune vérification de connexion en attente.", "warning")
+        return redirect("/")
+
+    if request.method == "POST":
+
+        submitted_code = request.form.get("code", "").strip()
+
+        result = verify_login_code(user_id, submitted_code)
+
+        if result == "valid":
+
+            conn = get_db_connection()
+            cursor = conn.cursor(dictionary=True, buffered=True)
+
+            try:
+                cursor.execute(
+                    "SELECT * FROM utilisateur WHERE id = %s",
+                    (user_id,)
+                )
+                user = cursor.fetchone()
+
+            finally:
+                cursor.close()
+                conn.close()
+
+            if not user:
+                session.clear()
+                flash("Ce compte n'existe plus.", "danger")
+                return redirect("/")
+
+            # Authentification définitive après validation du code
+            session.clear()
+            session["user"] = user["username"]
+            session["role"] = user["role"]
+
+            flash("Connexion réussie !", "success")
+            return redirect("/dashboard")
+
+        elif result == "invalid":
+            flash("Code incorrect. Veuillez réessayer.", "danger")
+
+        elif result == "expired":
+            session.clear()
+            flash("Votre code a expiré. Veuillez vous reconnecter.", "warning")
+            return redirect("/")
+
+        elif result == "locked":
+            session.clear()
+            flash("Nombre maximal de tentatives atteint. Veuillez vous reconnecter.", "danger")
+            return redirect("/")
+
+        else:
+            session.clear()
+            flash("Code introuvable ou invalide. Veuillez vous reconnecter.", "warning")
+            return redirect("/")
+
+    return render_template("verify_login.html")
+
 @app.route("/", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        email = request.form["email"]
-        password = request.form["password"]
+        email = request.form.get("email","").strip()
+        password = request.form.get("password","")
 
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True, buffered=True)
 
-        cursor.execute("SELECT * FROM utilisateur WHERE email = %s", (email,))
-        user = cursor.fetchone()
+        try:
+            cursor.execute("SELECT * FROM utilisateur WHERE email = %s", (email,))
+            user = cursor.fetchone()
+        finally:
+            cursor.close()
+            conn.close()
+        # Vérification des identifiants
+        if not user or hash_password(password) != user["password"]:
+            flash("Identifiants incorrects ❌", "danger")
+            return redirect("/")
 
-        if user:
-            if hash_password(password) == user["password"]:
-                session["user"] = user["username"]
-                session["role"] = user["role"]
-                return redirect("/dashboard")
-        
-        return "Identifiants incorrects ❌"
+        # Suppression de l'ancienne session
+        session.clear()
+
+        # Création d'une session temporaire pour la vérification
+        session["pending_user_id"] = user["id"]
+
+        try:
+            # Génération et envoi du code OTP
+            create_login_verification(
+                user["id"], 
+                email
+            )
+        except Exception:
+            session.clear()
+            app.logger.exception("Erreur lors de l'envoi du code OTP.")
+            flash("Impossible d'envoyer le code de vérification."
+                  "Veuillez réessayer.", "danger")
+            return redirect("/")
+        return redirect(url_for("verify_login"))
 
     return render_template("login.html")
 @app.route("/forgot-password", methods=["GET", "POST"])

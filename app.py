@@ -2841,27 +2841,48 @@ def edit_stock(id):
     return render_template("edit_stock.html", stock = stock)
 @app.route("/stocks/update/<int:id>", methods=["POST"])
 def update_stock(id):
-    produit = request.form["produit"]
-    type_mouvement = request.form["type_mouvement"]
-    quantite_poids = int(request.form["quantite_poids"].replace(" ",""))
-    nombre_sacs = int(request.form["nombre_sacs"].replace(" ",""))
-    date_mouvement = request.form["date_mouvement"]
-    campagne = request.form["campagne"]
-    created_at = request.form["created_at"]
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
+    try :
+        produit = request.form["produit"].strip()
+        type_mouvement = request.form["type_mouvement"]
+        quantite_poids = int(request.form["quantite_poids"].replace(" ",""))
+        nombre_sacs = int(request.form["nombre_sacs"].replace(" ",""))
+        date_mouvement = request.form["date_mouvement"]
+        campagne = request.form["campagne"]
+        created_at = request.form["created_at"]
 
-    cursor.execute("""
-        UPDATE mouvement_stock
-        SET produit = %s, type_mouvement = %s, quantite_poids = %s, nombre_sacs = %s,
-        date_mouvement = %s, campagne = %s, created_at = %s 
-        WHERE id = %s
-    """, (produit, type_mouvement, quantite_poids, nombre_sacs, date_mouvement, campagne,
-        created_at, id))
+        if type_mouvement not in ("ENTREE", "SORTIE"):
+            flash("Type de mouvement invalide.", "danger")
+            return redirect(url_for("stocks"))
 
-    conn.commit()
-    flash("Ligne modifiée avec succès ✅", "success")
+        if quantite_poids < 0 or nombre_sacs < 0:
+            flash("Les quantités ne peuvent pas être négatives.", "danger")
+            return redirect(url_for("stocks"))
+
+        cursor.execute("""
+            UPDATE mouvement_stock
+            SET produit = %s, type_mouvement = %s, quantite_poids = %s, nombre_sacs = %s,
+            date_mouvement = %s, campagne = %s, created_at = %s 
+            WHERE id = %s
+        """, (produit, type_mouvement, quantite_poids, nombre_sacs, date_mouvement, campagne,
+            created_at, id))
+
+        conn.commit()
+        flash("Ligne modifiée avec succès ✅", "success")
+    except ValueError:
+        conn.rollback()
+        flash("Erreur : Les quantités doivent être des nombres valides.", "danger")
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Erreur lors de la mise à jour du stock.")
+        flash("Une erreur est survenue lors de la mise à jour.", "danger")
+    finally:
+        cursor.close()
+        conn.close()
+
     return redirect(url_for("stocks"))
 @app.route("/stocks/export/excel")
 def export_stocks_excel():

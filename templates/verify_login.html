@@ -1,134 +1,228 @@
-```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vérification de connexion - Copawotko Cajou</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <title>Vérification de connexion</title>
+
+    <link rel="icon" type="image/png"
+          href="{{ url_for('static', filename='images/favicon.png') }}">
 
     <style>
-    body {
-      margin: 0;
-      font-family: Arial, Helvetica, sans-serif;
-      background: #f4f6f9;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-    }
+        * {
+            box-sizing: border-box;
+        }
 
-    .login-container {
-      background: white;
-      padding: 40px;
-      border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-      width: 100%;
-      max-width: 380px;
-    }
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
 
-    h2 {
-      text-align: center;
-      margin-bottom: 25px;
-      color: #333;
-    }
+        .login-container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 420px;
+        }
 
-    .input-group {
-      margin-bottom: 15px;
-    }
+        .logo {
+            display: block;
+            width: 100px;
+            height: auto;
+            margin: 0 auto 20px;
+        }
 
-    input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      outline: none;
-      font-size: 14px;
-      transition: 0.2s;
-    }
+        h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 23px;
+        }
 
-    input:focus {
-      border-color: #e2984a;
-      box-shadow: 0 0 5px rgba(230, 226, 148, 0.3);
-    }
+        .description {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
 
-    button {
-      width: 100%;
-      padding: 12px;
-      background: #e2984a;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 15px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
+        .input-group {
+            margin-bottom: 18px;
+        }
 
-    button:hover {
-      background: #e2984a;
-    }
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #444;
+            font-weight: 600;
+        }
 
-    .footer {
-      text-align: center;
-      margin-top: 15px;
-      font-size: 12px;
-      color: #888;
-    }
-  </style>
+        input {
+            width: 100%;
+            padding: 14px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            font-size: 22px;
+            letter-spacing: 8px;
+            text-align: center;
+            transition: 0.2s;
+        }
+
+        input:focus {
+            border-color: #e2984a;
+            box-shadow: 0 0 5px rgba(226, 152, 74, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #e2984a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #cf8134;
+        }
+
+        .code-info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 12px;
+            background: #fff8ef;
+            border-radius: 8px;
+            color: #91612e;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .flash-container {
+            margin-bottom: 18px;
+        }
+
+        .flash {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .flash.success {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .flash.danger {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .flash.warning {
+            background: #fff3cd;
+            color: #664d03;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 12px;
+            color: #888;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 30px 22px;
+            }
+
+            h2 {
+                font-size: 21px;
+            }
+
+            input {
+                font-size: 20px;
+            }
+        }
+    </style>
 </head>
 
 <body>
-    
+
     <div class="login-container">
-        <div class="login-box">
-            <div class="text-center">
-                <img
-                    src="{{ url_for('static', filename='images/logo.png') }}"
-                    alt="Logo Copawotko"
-                    width="100"
+
+        <h2>Vérification de votre identité</h2>
+
+        <p class="description">
+            Pour sécuriser votre compte, nous vous avons envoyé
+            un code de vérification à 6 chiffres par email.
+            Saisissez-le ci-dessous pour terminer votre connexion.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('verify_login') }}">
+
+            <div class="input-group">
+                <label for="code">Code de vérification</label>
+
+                <input
+                    type="text"
+                    id="code"
+                    name="code"
+                    inputmode="numeric"
+                    pattern="[0-9]{6}"
+                    maxlength="6"
+                    minlength="6"
+                    autocomplete="one-time-code"
+                    placeholder="000000"
+                    required
+                    autofocus
                 >
             </div>
 
-            <h2>Vérification de votre identité</h2>
+            <button type="submit">
+                Vérifier et continuer
+            </button>
 
-            <p>
-                Un code de vérification à 6 chiffres vient de vous être envoyé
-                par email. Saisissez-le pour terminer votre connexion.
-            </p>
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            {% endwith %}
-            <form method="POST" action="{{ url_for('verify_login') }}">
-                <div class="form-group">
-                    <label for="code">Code de vérification</label>
-                    <input
-                        type="text"
-                        id="code"
-                        name="code"
-                        inputmode="numeric"
-                        pattern="[0-9]{6}"
-                        maxlength="6"
-                        minlength="6"
-                        autocomplete="one-time-code"
-                        placeholder="Entrez les 6 chiffres"
-                        required
-                    >
-                </div>
+        </form>
 
-                <button type="submit" class="btn-login">
-                    Vérifier et continuer
-                </button>
-            </form>
-
-            <p class="text-center">
-                Ce code est valable pendant 5 minutes.
-            </p>
+        <div class="code-info">
+            <strong>Information :</strong><br>
+            Votre code est valable pendant 5 minutes.
         </div>
+
+        <div class="footer">
+            Accès sécurisé © Copawotko Cajou - Tous droits réservés
+        </div>
+
     </div>
+
 </body>
 </html>
-```

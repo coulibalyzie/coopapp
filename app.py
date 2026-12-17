@@ -3038,20 +3038,6 @@ def clients_statistiques():
         "resultat": 0,
         "sac": 0
     }
-    def clean_number(value):
-        if value is None:
-            return 0
-        if value == '':
-            return 0
-        if value == 'None':
-            return 0
-        return int(str(value).replace(" ", ""))
-    def format_number(value):
-        if value is None or str(value).strip() == "":
-            return ""
-        if value == 'None':
-            return ""
-        return "{:,}".format(int(str(value).replace(" ", ""))).replace(",", " ")
     for row in data:
         totals["cumul"] += clean_number(row["cumul"]) or 0
         totals["poids"] += clean_number(row["cumul_poids_net"]) or 0
@@ -3064,7 +3050,7 @@ def clients_statistiques():
         "clients-statistiques.html",
         data = data,
         totals = totals,
-        format_number = format_number,
+        format_number = format_number_after,
         campagnes = campagnes,
         user = session["user"],
         role = session["role"],
@@ -3117,12 +3103,6 @@ def pisteurs_statistiques():
         "solde": 0,
         "sac": 0
     }
-    def format_number(value):
-        if value is None or str(value).strip() == "":
-            return ""
-        if value == 'None':
-            return ""
-        return "{:,}".format(int(str(value).replace(" ", ""))).replace(",", " ")
     for row in data:
         totals["poids"] += clean_number(row["poids_cumul"]) or 0
         totals["debit"] += clean_number(row["debit_cumul"]) or 0
@@ -3135,7 +3115,7 @@ def pisteurs_statistiques():
         "pisteurs-statistiques.html",
         data = data,
         totals = totals,
-        format_number = format_number,
+        format_number = format_number_after,
         campagnes = campagnes,
         user = session["user"],
         role = session["role"],

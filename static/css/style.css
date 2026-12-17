@@ -2239,3 +2239,10 @@ textarea:focus-visible {
         font-size: 13px;
     }
 }
+.stock-value .negative {
+    color: #dc3545; /* Rouge */
+}
+
+.stock-value .positive {
+    color: #198754; /* Vert */
+}

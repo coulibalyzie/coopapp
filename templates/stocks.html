@@ -247,7 +247,7 @@
                                 </td>
 
                                 <td class="stock-value">
-                                    <strong>
+                                    <strong class="{{ 'negative' if stock.stock_sacs < 0 else 'positive' }}">
                                         {{ format_number_after(format_number(stock.stock_poids)) }}
                                     </strong>
                                 </td>
@@ -261,7 +261,7 @@
                                 </td>
 
                                 <td class="stock-value">
-                                    <strong>
+                                    <strong class="{{ 'negative' if stock.stock_sacs < 0 else 'positive' }}">
                                         {{ format_number_after(format_number(stock.stock_sacs)) }}
                                     </strong>
                                 </td>

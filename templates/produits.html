@@ -11,17 +11,7 @@
 
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
+
 <!-- SIDEBAR -->
 <div class="dashboard-layout">
         <aside class="sidebar" id="sidebar">
@@ -178,7 +168,19 @@
             </div>
 
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                    </div>
+                {% endif %}
+        {% endwith %}
         <div class="actions-bar">
+            
             <div class="export-buttons">
                 <a href="/produits/export/excel" class="excel-btn">
                     📊 Export Excel
@@ -236,7 +238,14 @@
                             <tr>
                                 <td>{{ c.nom }}</td>
                                 <td>
-                                    <button class="edit-btn"><a href="/produits/edit/{{ c.id }}">✏️ Modifier</a></button>
+                                    <button
+                                        type="button"
+                                        class="edit-btn"
+                                        data-id="{{ c.id }}"
+                                        data-nom="{{ c.nom }}"
+                                        onclick="openEditProduitModal(this)">
+                                        ✏️ Modifier
+                                    </button>
                                 </td> 
                                 <td>
                                     <form method="POST" action="/produits/delete/{{ c.id }}">
@@ -253,9 +262,53 @@
                 </div>
             </div>
         </div>
-
     </main>
+<!-- FENÊTRE MODALE : MODIFICATION PRODUIT -->
+    <div id="editProduitModal" class="modal-overlay" aria-hidden="true">
 
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier produit</h2>
+                    <p>Modifiez les informations du produit</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditProduitModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editProduitForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_nom">Nom</label>
+                        <input type="text" id="edit_nom" name="nom" required>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditProduitModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
 </body>
 <script>
@@ -333,5 +386,57 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditProduitModal(button) {
 
+    const modal = document.getElementById("editProduitModal");
+    const form = document.getElementById("editProduitForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_nom").value =
+        button.dataset.nom;
+
+    form.action = `/produits/update/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_nom").focus();
+}
+function closeEditProduitModal() {
+
+    const modal = document.getElementById("editProduitModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editProduitModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditProduitModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditProduitModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editProduitForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

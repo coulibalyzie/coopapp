@@ -9,17 +9,7 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
+
 <!-- SIDEBAR -->
 <div class="dashboard-layout">
         
@@ -177,6 +167,17 @@
 
             </div>
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                    {{ message }}
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         <div class="actions-bar">
             <div class="export-buttons">
                 <a href="/campagnes/export/excel" class="excel-btn">
@@ -240,9 +241,21 @@
                             {% for c in campagnes %}
                             <tr>
                                 <td>{{ c.nom }}</td>
-                                <td>{{ c.statut }}</td>
+                                <td class="campagne-statut">
+                                    <strong class="{{ 'terminee' if c.statut == 'Terminée' else 'active' }}">
+                                        {{ c.statut }}
+                                    </strong>
+                                </td>
                                 <td>
-                                    <button class="edit-btn"><a href="/campagnes/edit/{{ c.id }}">✏️ Modifier</a></button>
+                                    <button
+                                        type="button"
+                                        class="edit-btn"
+                                        data-id="{{ c.id }}"
+                                        data-nom="{{ c.nom }}"
+                                        data-statut="{{ c.statut }}"
+                                        onclick="openEditCampagneModal(this)">
+                                        ✏️ Modifier
+                                    </button>
                                 </td> 
                                 <td>
                                     <form method="POST" action="/campagnes/delete/{{ c.id }}">
@@ -260,7 +273,56 @@
             </div>
         </div>
     </main>
+    <!-- FENÊTRE MODALE : MODIFICATION CAMPAGNE -->
+    <div id="editCampagneModal" class="modal-overlay" aria-hidden="true">
 
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier campagne</h2>
+                    <p>Modifiez les informations de la campagne</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditCampagneModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editCampagneForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_nom">Nom</label>
+                        <input type="text" id="edit_nom" name="nom" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_statut">Statut</label>
+                        <input type="text" id="edit_statut" name="statut" required>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditCampagneModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
 
 </body>
@@ -339,5 +401,59 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditCampagneModal(button) {
 
+    const modal = document.getElementById("editCampagneModal");
+    const form = document.getElementById("editCampagneForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_nom").value =
+        button.dataset.nom;
+    document.getElementById("edit_statut").value =
+        button.dataset.statut;
+
+    form.action = `/campagnes/update/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_nom").focus();
+}
+function closeEditCampagneModal() {
+
+    const modal = document.getElementById("editCampagneModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editCampagneModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditCampagneModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditCampagneModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editCampagneForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

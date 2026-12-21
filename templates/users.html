@@ -10,17 +10,6 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
 <!-- SIDEBAR -->
 <div class="dashboard-layout">
         
@@ -210,7 +199,17 @@
             <!-- FORMULAIRE -->
             <div class="card">
                 <h3>📥 Ajouter un utilisateur</h3>
-
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div id="flash-message" class="flash-container">
+                            {% for category, message in messages %}
+                                <div class="flash {{ category }}">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                            </div>
+                        {% endif %}
+                {% endwith %}
                 <form method="POST" action="/users/add" class="stock-filter">
                     <input name="username" placeholder="Nom d'utilisateur" required>
                     <input name="email" placeholder="Email" required>
@@ -247,7 +246,18 @@
                                 <td>{{ c.email }}</td>
                                 <td>{{ c.role }}</td>
                                 <td>
-                                    <button class="edit-btn"><a href="/users/edit/{{ c.id }}">✏️ Modifier</a></button>
+                                    <button
+                                        type="button"
+                                        class="edit-btn"
+                                        data-id="{{ c.id }}"
+                                        data-username="{{ c.username }}"
+                                        data-email="{{ c.email }}"
+                                        data-password="{{ c.password }}"
+                                        data-role="{{ c.role }}"
+                                        data-photo="{{ c.photo }}"
+                                        onclick="openEditUserModal(this)">
+                                        ✏️ Modifier
+                                    </button>
                                 </td> 
                                 <td>
                                     <form method="POST" action="/users/delete/{{ c.id }}">
@@ -265,7 +275,70 @@
             </div>
         </div>
     </main>
+    <!-- FENÊTRE MODALE : MODIFICATION UTILISATEUR -->
+    <div id="editUserModal" class="modal-overlay" aria-hidden="true">
 
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier utilisateur</h2>
+                    <p>Modifiez les informations de l'utilisateur</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditUserModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editUserForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_username">Nom</label>
+                        <input type="text" id="edit_username" name="username" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_email">Email</label>
+                        <input type="email" id="edit_email" name="email" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_password">Mot de passe</label>
+                        <input type="password" id="edit_password" name="password" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_role">Rôle</label>
+                        <select id="edit_role" name="role" required>
+                            <option value="Admin" {% if user.role == "Admin" %}selected{% endif %}>Administrateur</option>
+                            <option value="Employé" {% if user.role == "Employé" %}selected{% endif %}>Utilisateur</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_photo">Photo</label>
+                        <input type="text" id="edit_photo" name="photo" accept="image/*">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditUserModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
 
 </body>
@@ -344,5 +417,65 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditUserModal(button) {
 
+    const modal = document.getElementById("editUserModal");
+    const form = document.getElementById("editUserForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_username").value =
+        button.dataset.username;
+    document.getElementById("edit_email").value =
+        button.dataset.email;
+    document.getElementById("edit_password").value = 
+        button.dataset.password;
+    document.getElementById("edit_role").value =
+        button.dataset.role;
+    document.getElementById("edit_photo").value =
+        button.dataset.photo;
+
+    form.action = `/users/update/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_username").focus();
+}
+function closeEditUserModal() {
+
+    const modal = document.getElementById("editUserModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editUserModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditUserModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditUserModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editUserForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

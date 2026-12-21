@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, redirect, session, url_for, flash, send_file
 import mysql.connector
 import json
-
+from mysql.connector import Error
 import pandas as pd
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle
 from reportlab.lib import colors
@@ -14,7 +14,7 @@ import secrets
 import hmac
 import hashlib
 from datetime import datetime, timedelta
-
+from PIL import Image as PILImage, UnidentifiedImageError
 from mail import send_reset_email, send_verification_code
 from config import Config
 
@@ -31,12 +31,26 @@ DB_USER = Config.DB_USER
 DB_PASSWORD = Config.DB_PASSWORD
 #       Connexion DB
 def get_db_connection():
-    return mysql.connector.connect(
-        host=DB_HOST,
-        user=DB_USER,
-        password=DB_PASSWORD,
-        database=DB_NAME
-    )
+    try:
+        conn = mysql.connector.connect(
+            host=DB_HOST,
+            user=DB_USER,
+            password=DB_PASSWORD,
+            database=DB_NAME,
+            connection_timeout=10
+        )
+
+        if conn.is_connected():
+            return conn
+
+        raise Error("La connexion à la base de données n'a pas pu être établie.")
+
+    except Error:
+        app.logger.exception(
+            "Impossible d'établir une connexion avec la base de données MySQL."
+        )
+        raise
+
 #       charger logo
 import os
 from werkzeug.utils import secure_filename
@@ -44,15 +58,20 @@ from werkzeug.utils import secure_filename
 UPLOAD_FOLDER = os.path.join(app.root_path, "static", "uploads","logos")
 PROFILE_UPLOAD_FOLDER = "static/uploads/profiles"
 
-ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'svg'}
+ALLOWED_EXTENSIONS = {'png','PNG','jpg', 'JPG', 'jpeg', 'JPEG', 'gif', 'GIF', 'svg', 'SVG', 'webp', 'WEBP'}
 
+MAX_PROFILE_IMAGE_SIZE = 2 * 1024 * 1024  # 2 Mo
+app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config["PROFILE_UPLOAD_FOLDER"] = PROFILE_UPLOAD_FOLDER
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(PROFILE_UPLOAD_FOLDER, exist_ok=True)
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+def allowed_file(filename):
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+    )
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -73,6 +92,50 @@ def format_number_after(value):
             return ""
         return "{:,}".format(float(str(value).replace(" ", ""))).replace(",", " ")
 
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template("errors/404.html"), 404
+
+@app.errorhandler(500)
+def internal_server_error(error):
+    app.logger.exception("Erreur interne du serveur.")
+    return render_template("errors/500.html"), 500
+
+@app.errorhandler(Error)
+def handle_mysql_error(error):
+    app.logger.exception(
+        "Une erreur MySQL est survenue pendant le traitement d'une requête."
+    )
+    return render_template("errors/500.html"), 500
+
+def validate_profile_image(file):
+    try:
+        # Vérification de la taille
+        file.seek(0, os.SEEK_END)
+        file_size = file.tell()
+        file.seek(0)
+
+        if file_size > MAX_PROFILE_IMAGE_SIZE:
+            return False, "La photo ne doit pas dépasser 2 Mo."
+
+        if file_size == 0:
+            return False, "Le fichier sélectionné est vide."
+
+        # Vérification du contenu réel
+        image = PILImage.open(file)
+        image.verify()
+
+        if image.format not in ALLOWED_EXTENSIONS:
+            return False, "Le format réel de l'image n'est pas autorisé."
+
+        file.seek(0)
+        return True, None
+
+    except (UnidentifiedImageError, OSError, ValueError):
+        return False, "Le fichier sélectionné n'est pas une image valide."
+
+    finally:
+        file.seek(0)
 def recalculate_fiche_pisteur(pisteur, campagne):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
@@ -578,7 +641,7 @@ def reset_password(token):
         conn.commit()
 
         flash(
-            "Mot de passe modifié avec succès ✅",
+            "Mot de passe modifié avec succès.",
             "success"
         )
 
@@ -588,6 +651,7 @@ def reset_password(token):
         "reset_password.html",
         token=token
     )
+
 @app.route("/dashboard")
 def dashboard():
     if "user" not in session:
@@ -673,7 +737,7 @@ def dashboard():
     campagnes_data = cursor.fetchall()
 
     campagnes_labels = [row[0] for row in campagnes_data]
-    campagnes_values = [int(row[1]) for row in campagnes_data]
+    campagnes_values = [float(row[1]) for row in campagnes_data]
 
     cursor.execute("""
         SELECT
@@ -821,7 +885,7 @@ def delete_client(id):
     cursor.execute("DELETE FROM client WHERE id = %s", (id,))
 
     conn.commit()
-    flash("Client supprimé avec succès ✅", "success")
+    flash("Client supprimé avec succès.", "success")
     return redirect("/clients")
 @app.route("/clients/edit/<int:id>", methods=["GET"])
 def edit_client(id):
@@ -849,7 +913,7 @@ def update_client(id):
     """, (nom, contact, localisation, campagne, id))
 
     conn.commit()
-    flash("Client modifié avec succès ✅", "success")
+    flash("Client modifié avec succès.", "success")
     return redirect("/clients")
 @app.route("/clients/select/<string:nom>/<string:campagne>", methods = ["GET"])
 def select_client(nom, campagne):
@@ -995,7 +1059,7 @@ def delete_client_fiche(id):
     recalculate_fiche_client(client_nom, campagne)
     cursor.close()
     conn.close()
-    flash("Fiche Client supprimée avec succès ✅", "success")
+    flash("Fiche Client supprimée avec succès.", "success")
     return redirect(url_for("select_client", nom = client_nom, campagne = campagne))
 
 @app.route("/clients/edit_fiche/<int:id>", methods = ["GET"])
@@ -1045,7 +1109,7 @@ def update_fiche_client(id):
 
     conn.commit()
     recalculate_fiche_client(client_nom, campagne)
-    flash("Fiche Client modifiée avec succès ✅", "success")
+    flash("Fiche Client modifiée avec succès.", "success")
     return redirect(url_for("select_client", nom = client_nom, campagne = campagne))
 @app.route("/clients/fiche_clients/add", methods=["POST"])
 def add_fiche_client():
@@ -1428,7 +1492,7 @@ def delete_pisteur(id):
     cursor.execute("DELETE FROM pisteur WHERE id = %s", (id,))
 
     conn.commit()
-    flash("Pisteur supprimé avec succès ✅", "success")
+    flash("Pisteur supprimé avec succès.", "success")
     return redirect("/pisteurs")
 @app.route("/pisteurs/edit/<int:id>", methods=["GET"])
 def edit_pisteur(id):
@@ -1495,7 +1559,7 @@ def update_pisteur(id):
     """, (nom, zone, contact, campagne, id))
 
     conn.commit()
-    flash("Pisteur modifié avec succès ✅", "success")
+    flash("Pisteur modifié avec succès.", "success")
     return redirect("/pisteurs")
 @app.route("/pisteurs/select/<string:nom>/<string:campagne>", methods=["GET"])
 def select_pisteur(nom, campagne):
@@ -1630,7 +1694,7 @@ def delete_pisteur_fiche(id):
     recalculate_fiche_pisteur(pisteur_nom, campagne)
     cursor.close()
     conn.close()
-    flash("Fiche Pisteur supprimée avec succès ✅", "success")
+    flash("Fiche Pisteur supprimée avec succès.", "success")
     return redirect(url_for("select_pisteur", nom = pisteur_nom, campagne = campagne))
 
 @app.route("/pisteurs/edit_fiche/<int:id>", methods=["GET"])
@@ -1680,7 +1744,7 @@ def update_fiche_pisteur(id):
 
     conn.commit()
     recalculate_fiche_pisteur(pisteur_nom, campagne)
-    flash("Fiche Pisteur modifiée avec succès ✅", "success")
+    flash("Fiche Pisteur modifiée avec succès.", "success")
     return redirect(url_for("select_pisteur", nom = pisteur_nom, campagne = campagne))
 
 @app.route("/pisteurs/fiche_pisteur/add", methods = ["POST"])
@@ -1756,7 +1820,7 @@ def add_fiche_pisteur():
 
     conn.commit()
 
-    flash("Fiche ajoutée avec succès ✅", "success")
+    flash("Fiche ajoutée avec succès.", "success")
 
     return redirect(url_for("select_pisteur", nom = pisteur, campagne = campagne))
 @app.route("/pisteurs/export/excel")
@@ -2119,7 +2183,7 @@ def add_mission_camions():
         (camion, client, campagne, date_depart, destination, quantite_poids, nombre_sacs, etat )
     )
     conn.commit()
-    flash("Ligne ajoutée avec succès ✅", "success")
+    flash("Ligne ajoutée avec succès.", "success")
     return redirect(url_for("mission_camions"))
 @app.route("/transports/delete/<int:id>", methods=["POST"])
 def delete_mission_camion(id):
@@ -2129,7 +2193,7 @@ def delete_mission_camion(id):
     cursor.execute("DELETE FROM mission_camion WHERE id = %s", (id,))
 
     conn.commit()
-    flash("Ligne supprimée avec succès ✅", "success")
+    flash("Ligne supprimée avec succès.", "success")
     return redirect("/transports")
 @app.route("/transports/edit/<int:id>", methods=["GET"])
 def edit_mission_camion(id):
@@ -2162,7 +2226,7 @@ def update_mission_camion(id):
     """, (camion, client, campagne, date_depart, destination, quantite_poids, nombre_sacs, etat, id))
 
     conn.commit()
-    flash("Ligne modifiée avec succès ✅", "success")
+    flash("Ligne modifiée avec succès.", "success")
     return redirect(url_for("mission_camions"))
 @app.route("/transports/export/excel")
 def export_mission_camion_excel():
@@ -2334,7 +2398,7 @@ def delete_zone(id):
     cursor.execute("DELETE FROM zone WHERE id = %s", (id,))
 
     conn.commit()
-    flash("Zone supprimée avec succès ✅", "success")
+    flash("Zone supprimée avec succès.", "success")
     return redirect("/zones")
 @app.route("/zones/edit/<int:id>", methods=["GET"])
 def edit_zone(id):
@@ -2360,7 +2424,7 @@ def update_zone(id):
     """, (nom, nombre_pisteur, id))
 
     conn.commit()
-    flash("Zone modifiée avec succès ✅", "success")
+    flash("Zone modifiée avec succès.", "success")
     return redirect("/zones")
 @app.route("/zones/export/excel")
 def export_zones_excel():
@@ -2524,7 +2588,7 @@ def delete_produit(id):
     cursor.execute("DELETE FROM produit WHERE id = %s", (id,))
 
     conn.commit()
-    flash("Produit supprimé avec succès ✅", "success")
+    flash("Produit supprimé avec succès.", "success")
     return redirect("/produits")
 @app.route("/produits/edit/<int:id>", methods=["GET"])
 def edit_produit(id):
@@ -2549,7 +2613,7 @@ def update_produit(id):
     """, (nom, id))
 
     conn.commit()
-    flash("Produit modifié avec succès ✅", "success")
+    flash("Produit modifié avec succès.", "success")
     return redirect("/produits")
 @app.route("/produits/export/excel")
 def export_produits_excel():
@@ -2804,8 +2868,8 @@ def add_stock():
     produit = request.form["produit"]
     type_mouvement = request.form["type_mouvement"]
     date_mouvement = request.form["date_mouvement"]
-    quantite_poids = int(request.form["quantite_poids"].replace(" ", ""))
-    nombre_sacs = int(request.form["nombre_sacs"].replace(" ", ""))
+    quantite_poids = float(request.form["quantite_poids"].replace(" ", ""))
+    nombre_sacs = float(request.form["nombre_sacs"].replace(" ", ""))
     campagne = request.form["campagne"]
 
     conn = get_db_connection()
@@ -2817,7 +2881,7 @@ def add_stock():
         (produit, type_mouvement, quantite_poids, nombre_sacs, date_mouvement, campagne, created_at )
     )
     conn.commit()
-    flash("Ligne ajoutée avec succès ✅", "success")
+    flash("Ligne ajoutée avec succès.", "success")
     return redirect(url_for("stocks"))
 @app.route("/stocks/delete/<int:id>", methods=["POST"])
 def delete_stock(id):
@@ -2827,7 +2891,7 @@ def delete_stock(id):
     cursor.execute("DELETE FROM mouvement_stock WHERE id = %s", (id,))
 
     conn.commit()
-    flash("Ligne supprimée avec succès ✅", "success")
+    flash("Ligne supprimée avec succès.", "success")
     return redirect("/stocks")
 @app.route("/stocks/edit/<int:id>", methods=["GET"])
 def edit_stock(id):
@@ -2847,8 +2911,8 @@ def update_stock(id):
     try :
         produit = request.form["produit"].strip()
         type_mouvement = request.form["type_mouvement"]
-        quantite_poids = int(request.form["quantite_poids"].replace(" ",""))
-        nombre_sacs = int(request.form["nombre_sacs"].replace(" ",""))
+        quantite_poids = float(request.form["quantite_poids"].replace(" ",""))
+        nombre_sacs = float(request.form["nombre_sacs"].replace(" ",""))
         date_mouvement = request.form["date_mouvement"]
         campagne = request.form["campagne"]
         created_at = request.form["created_at"]
@@ -2870,7 +2934,7 @@ def update_stock(id):
             created_at, id))
 
         conn.commit()
-        flash("Ligne modifiée avec succès ✅", "success")
+        flash("Ligne modifiée avec succès.", "success")
     except ValueError:
         conn.rollback()
         flash("Erreur : Les quantités doivent être des nombres valides.", "danger")
@@ -3053,7 +3117,7 @@ def delete_campagne(id):
     cursor.execute("DELETE FROM campagne WHERE id = %s", (id,))
 
     conn.commit()
-    flash("Campagne supprimée avec succès ✅", "success")
+    flash("Campagne supprimée avec succès.", "success")
     return redirect("/campagnes")
 @app.route("/campagnes/edit/<int:id>", methods=["GET"])
 def edit_campagne(id):
@@ -3079,7 +3143,7 @@ def update_campagne(id):
     """, (nom, statut,id))
 
     conn.commit()
-    flash("Campagne modifiée avec succès ✅", "success")
+    flash("Campagne modifiée avec succès.", "success")
     return redirect("/campagnes")
 @app.route("/campagnes/export/excel")
 def export_campagnes_excel():
@@ -3425,22 +3489,90 @@ def users():
     )
 @app.route("/users/add", methods=["POST"])
 def add_user():
-    username = request.form["username"]
-    email = request.form["email"]
-    password = request.form["password"]
-    role = request.form["role"]
+    username = request.form.get("username", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    role = request.form.get("role", "").strip()
 
-    hashed = hashlib.sha256(password.encode()).hexdigest()
+    # 1. Vérification des champs obligatoires
+    if not username or not email or not password or not role:
+        flash("Tous les champs sont obligatoires.", "danger")
+        return redirect("/users")
 
-    conn = get_db_connection()
-    cursor = conn.cursor(buffered=True)
+    # 2. Vérification de l'adresse e-mail
+    import re
 
-    cursor.execute(
-        "INSERT INTO utilisateur (email,username, password, role) VALUES (%s, %s, %s, %s)",
-        (email,username, hashed, role)
-    )
+    email_pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
-    conn.commit()
+    if not re.match(email_pattern, email):
+        flash("Veuillez saisir une adresse e-mail valide.", "danger")
+        return redirect("/users")
+
+    # 3. Vérification du mot de passe
+    if len(password) < 8:
+        flash("Le mot de passe doit contenir au moins 8 caractères.", "danger")
+        return redirect("/users")
+
+    # 4. Vérification du rôle
+    roles_autorises = ["Admin", "Employé"]
+
+    if role not in roles_autorises:
+        flash("Le rôle sélectionné est invalide.", "danger")
+        return redirect("/users")
+
+    conn = None
+    cursor = None
+
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(buffered=True)
+
+        # 5. Vérification du nom d'utilisateur
+        cursor.execute(
+            "SELECT id FROM utilisateur WHERE username = %s",
+            (username,)
+        )
+
+        if cursor.fetchone():
+            flash("Ce nom d'utilisateur existe déjà.", "danger")
+            return redirect("/users")
+
+        # 6. Vérification de l'adresse e-mail
+        cursor.execute(
+            "SELECT id FROM utilisateur WHERE email = %s",
+            (email,)
+        )
+
+        if cursor.fetchone():
+            flash("Cette adresse e-mail est déjà utilisée.", "danger")
+            return redirect("/users")
+
+        # 7. Hachage du mot de passe
+        hashed = hash_password(password)
+
+        # 8. Insertion de l'utilisateur
+        cursor.execute("""
+            INSERT INTO utilisateur (email, username, password, role)
+            VALUES (%s, %s, %s, %s)
+        """, (email, username, hashed, role))
+
+        conn.commit()
+
+        flash("Utilisateur ajouté avec succès.", "success")
+
+    except Exception as e:
+        if conn:
+            conn.rollback()
+
+        app.logger.exception("Erreur lors de la création d'un utilisateur.")
+        flash("Une erreur est survenue lors de la création de l'utilisateur.", "danger")
+
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
     return redirect("/users")
 @app.route("/users/delete/<int:id>", methods=["POST"])
 def delete_user(id):
@@ -3450,7 +3582,7 @@ def delete_user(id):
     cursor.execute("DELETE FROM utilisateur WHERE id = %s", (id,))
 
     conn.commit()
-    flash("Utilisateur supprimé avec succès ✅", "success")
+    flash("Utilisateur supprimé avec succès.", "success")
     return redirect("/users")
 @app.route("/users/edit/<int:id>", methods=["GET"])
 def edit_user(id):
@@ -3467,6 +3599,7 @@ def update_user(id):
     email = request.form["email"]
     password = request.form["password"]
     role = request.form["role"]
+    photo = request.form["photo"]
 
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
@@ -3482,12 +3615,12 @@ def update_user(id):
 
     cursor.execute("""
         UPDATE utilisateur 
-        SET email = %s, username = %s, password = %s, role = %s
+        SET email = %s, username = %s, password = %s, role = %s, photo = %s
         WHERE id = %s 
-    """, (email, username, password_final, role, id))
+    """, (email, username, password_final, role, photo, id))
 
     conn.commit()
-    flash("Utilisateur modifié avec succès ✅", "success")
+    flash("Utilisateur modifié avec succès.", "success")
     return redirect("/users")
 @app.route("/users/export/excel")
 def export_users_excel():
@@ -3610,86 +3743,214 @@ def profil():
     if "user" not in session:
         return redirect("/")
 
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True, buffered=True)
+    conn = None
+    cursor = None
+    nouveau_fichier = None
 
-    # récupération de l'utilisateur connecté
-    cursor.execute(
-        "SELECT * FROM utilisateur WHERE username=%s",
-        (session["user"],)
-    )
-    user = cursor.fetchone()
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True, buffered=True)
 
-    if request.method == "POST":
+        # Récupération de l'utilisateur connecté
+        cursor.execute(
+            "SELECT * FROM utilisateur WHERE username = %s",
+            (session["user"],)
+        )
+        user = cursor.fetchone()
 
-        nouveau_nom = request.form.get("username")
-        ancien_mdp = request.form.get("old_password")
-        nouveau_mdp = request.form.get("new_password")
-        confirmation = request.form.get("confirm_password")
+        if not user:
+            session.clear()
+            flash("Utilisateur introuvable. Veuillez vous reconnecter.", "danger")
+            return redirect("/")
 
-        # changement du nom
-        if nouveau_nom and nouveau_nom != user["username"]:
-            cursor.execute(
-                "UPDATE utilisateur SET username=%s WHERE id=%s",
-                (nouveau_nom, user["id"])
-            )
-            session["user"] = nouveau_nom
+        if request.method == "POST":
 
-        # changement du mot de passe
-        if ancien_mdp and nouveau_mdp:
+            # Récupération et nettoyage des informations
+            nouveau_nom = request.form.get("username", "").strip()
+            nouvel_email = request.form.get("email", "").strip().lower()
 
-            cursor.execute(
-                "SELECT password FROM utilisateur WHERE id=%s",
-                (user["id"],)
-            )
-            current_password = cursor.fetchone()["password"]
-            #hash_password(password) == user["password"]
-            if hash_password(ancien_mdp) != current_password:
-                flash("Ancien mot de passe incorrect.", "danger")
+            ancien_mdp = request.form.get("old_password", "")
+            nouveau_mdp = request.form.get("new_password", "")
+            confirmation = request.form.get("confirm_password", "")
+
+            # 1. Vérification du nom d'utilisateur
+            if not nouveau_nom:
+                flash("Le nom d'utilisateur est obligatoire.", "danger")
                 return redirect("/profil")
-
-            elif nouveau_mdp != confirmation:
-                flash("Les deux nouveaux mots de passe sont différents.", "danger")
-                return redirect("/profil")
-            else:
-                hashed = hashlib.sha256(nouveau_mdp.encode()).hexdigest()
-                password_final = hashed
-                cursor.execute(
-                    "UPDATE utilisateur SET password=%s WHERE id=%s",
-                    (password_final, user["id"])
-                )
-                flash("Mot de passe modifié avec succès.", "success")
-                return redirect("/profil")
-            
-        file = request.files.get("photo")
-
-        # changement de la photo de profil
-        if file and allowed_file(file.filename):
-            import uuid
-
-            filename = str(uuid.uuid4()) + "_" + secure_filename(file.filename)
-
-            filepath = os.path.join(
-                app.config["PROFILE_UPLOAD_FOLDER"],
-                filename
-            )
-
-            file.save(filepath)
 
             cursor.execute("""
+                SELECT id FROM utilisateur
+                WHERE username = %s AND id != %s
+            """, (nouveau_nom, user["id"]))
+
+            if cursor.fetchone():
+                flash("Ce nom d'utilisateur est déjà utilisé.", "danger")
+                return redirect("/profil")
+
+            # 2. Vérification de l'adresse e-mail
+            if nouvel_email:
+                import re
+
+                email_pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+                if not re.match(email_pattern, nouvel_email):
+                    flash("Veuillez saisir une adresse e-mail valide.", "danger")
+                    return redirect("/profil")
+
+                cursor.execute("""
+                    SELECT id FROM utilisateur
+                    WHERE email = %s AND id != %s
+                """, (nouvel_email, user["id"]))
+
+                if cursor.fetchone():
+                    flash("Cette adresse e-mail est déjà utilisée.", "danger")
+                    return redirect("/profil")
+
+            # 3. Vérification du changement de mot de passe
+            modifier_mdp = any([
+                ancien_mdp,
+                nouveau_mdp,
+                confirmation
+            ])
+
+            if modifier_mdp:
+
+                if not ancien_mdp or not nouveau_mdp or not confirmation:
+                    flash(
+                        "Veuillez renseigner les trois champs du mot de passe.",
+                        "danger"
+                    )
+                    return redirect("/profil")
+
+                if hash_password(ancien_mdp) != user["password"]:
+                    flash("Ancien mot de passe incorrect.", "danger")
+                    return redirect("/profil")
+
+                if len(nouveau_mdp) < 8:
+                    flash(
+                        "Le nouveau mot de passe doit contenir au moins 8 caractères.",
+                        "danger"
+                    )
+                    return redirect("/profil")
+
+                if nouveau_mdp != confirmation:
+                    flash(
+                        "Les deux nouveaux mots de passe sont différents.",
+                        "danger"
+                    )
+                    return redirect("/profil")
+
+                if hash_password(nouveau_mdp) == user["password"]:
+                    flash(
+                        "Le nouveau mot de passe doit être différent de l'ancien.",
+                        "warning"
+                    )
+                    return redirect("/profil")
+
+            # 4. Vérification de la photo
+            file = request.files.get("photo")
+
+            if file and file.filename:
+                # Vérification de l'extension
+                if not allowed_file(file.filename):
+                    flash("Format de photo non autorisé. Utilisez un format valide (PNG, JPG, JPEG, GIF, SVG, WEBP).", "danger")
+                    return redirect("/profil")
+
+                # Vérification du contenu et de la taille
+                image_valie, erreur = validate_profile_image(file)
+                
+                if not image_valie:
+                    flash(erreur, "danger")
+                    return redirect("/profil")
+
+                import uuid
+
+                filename = (
+                    str(uuid.uuid4()) + "_" +
+                    secure_filename(file.filename)
+                )
+                #Création du dossier si nécessaire
+                os.makedirs(
+                    app.config["PROFILE_UPLOAD_FOLDER"],
+                    exist_ok=True
+                )
+                nouveau_fichier = os.path.join(
+                    app.config["PROFILE_UPLOAD_FOLDER"],
+                    filename
+                )
+
+                file.save(nouveau_fichier)
+
+            # 5. Mise à jour des informations personnelles
+            cursor.execute("""
                 UPDATE utilisateur
-                SET photo=%s
-                WHERE id=%s
-            """, (filename, user["id"]))
+                SET username = %s, email = %s
+                WHERE id = %s
+            """, (nouveau_nom, nouvel_email or None, user["id"]))
 
-        conn.commit()
+            # 6. Mise à jour du mot de passe si demandé
+            if modifier_mdp:
+                cursor.execute("""
+                    UPDATE utilisateur
+                    SET password = %s
+                    WHERE id = %s
+                """, (hash_password(nouveau_mdp), user["id"]))
 
+            # 7. Mise à jour de la photo si elle a été fournie
+            if nouveau_fichier:
+                cursor.execute("""
+                    UPDATE utilisateur
+                    SET photo = %s
+                    WHERE id = %s
+                """, (filename, user["id"]))
+
+            # 8. Validation de toutes les modifications
+            conn.commit()
+            # Suppression de l'ancienne photo après validation
+            if nouveau_fichier and user.get("photo"):
+
+                ancien_fichier = os.path.join(
+                    app.config["PROFILE_UPLOAD_FOLDER"],
+                    os.path.basename(user["photo"])
+                )
+
+                # Vérifier que l'ancien fichier existe
+                if os.path.isfile(ancien_fichier):
+                    try:
+                        os.remove(ancien_fichier)
+                    except OSError:
+                        app.logger.exception(
+                            "Impossible de supprimer l'ancienne photo de profil."
+                        )
+            # Actualisation de la session
+            session["user"] = nouveau_nom
+
+            flash("Votre profil a été mis à jour avec succès.", "success")
+            return redirect("/profil")
+
+        return render_template("profil.html", user=user)
+
+    except Exception:
+        if conn:
+            conn.rollback()
+
+        # Suppression du nouveau fichier si l'enregistrement échoue
+        if nouveau_fichier and os.path.exists(nouveau_fichier):
+            os.remove(nouveau_fichier)
+
+        app.logger.exception("Erreur lors de la gestion du profil.")
+        flash(
+            "Une erreur est survenue lors de la mise à jour de votre profil.",
+            "danger"
+        )
         return redirect("/profil")
 
-    return render_template(
-        "profil.html",
-        user=user
-    )
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
 #----------------------------------------------------------------
 # Log out
 #----------------------------------------------------------------

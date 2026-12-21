@@ -11,17 +11,7 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
+
 <div class="dashboard-layout">
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
@@ -156,72 +146,144 @@
 
         </div>
 
-        <div class="profile-card">
-
-            <h2>MON PROFIL</h2>
+        <div class="profile-card profile-page">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div id="flash-message" class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="flash {{ category }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
             <form method="POST" enctype="multipart/form-data">
 
-                <div class="photo-section">
+                <!-- PHOTO ET IDENTITÉ -->
+                <section class="profile-section profile-identity">
+                    <div class="profile-section-heading">
+                        <h3>Photo et identité</h3>
+                        <p>Personnalisez les informations visibles de votre compte.</p>
+                    </div>
 
-                    {% if user.photo %}
-                        <img src="{{ url_for('static', filename='uploads/profiles/' + user.photo) }}"
-                             class="profile-photo">
-                    {% else %}
-                        <div class="profile-photo-placeholder">
-                            📷
+                    <div class="profile-identity-content">
+                        <div class="profile-page-avatar">
+                            {% if user.photo %}
+                                <img
+                                    id="profile-photo-preview"
+                                    src="{{ url_for('static', filename='uploads/profiles/' + user.photo) }}"
+                                    alt="Photo de profil"
+                                    class="profile-photo"
+                                >
+                            {% else %}
+                                <div 
+                                    id="profile-photo-preview"
+                                    class="profile-photo-placeholder">👤</div>
+                            {% endif %}
                         </div>
-                    {% endif %}
 
-                    <input type="file" name="photo">
+                        <div class="profile-photo-info">
+                            <strong>{{ user.username }}</strong>
+                            <span>{{ user.role }}</span>
 
+                            <label for="profile-photo-input" class="profile-upload-label">
+                                Choisir une nouvelle photo
+                            </label>
+                            <input
+                                type="file"
+                                id="profile-photo-input"
+                                name="photo"
+                                accept=".jpg,.jpeg,.png,.webp"
+                            >
+                            <small>JPG, PNG ou WEBP — 2 Mo maximum.</small>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- INFORMATIONS PERSONNELLES -->
+                <section class="profile-section">
+                    <div class="profile-section-heading">
+                        <h3>Informations personnelles</h3>
+                        <p>Modifiez votre nom d'utilisateur et votre adresse e-mail.</p>
+                    </div>
+
+                    <div class="profile-form-grid">
+                        <div class="form-group">
+                            <label for="username">Nom d'utilisateur</label>
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                value="{{ user.username }}"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Adresse e-mail</label>
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                value="{{ user.email or '' }}"
+                            >
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SÉCURITÉ -->
+                <section class="profile-section">
+                    <div class="profile-section-heading">
+                        <h3>Sécurité du compte</h3>
+                        <p>
+                            Renseignez ces champs uniquement si vous souhaitez
+                            modifier votre mot de passe.
+                        </p>
+                    </div>
+
+                    <div class="profile-form-grid">
+                        <div class="form-group">
+                            <label for="old-password">Mot de passe actuel</label>
+                            <input
+                                type="password"
+                                id="old-password"
+                                name="old_password"
+                                autocomplete="current-password"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="new-password">Nouveau mot de passe</label>
+                            <input
+                                type="password"
+                                id="new-password"
+                                name="new_password"
+                                autocomplete="new-password"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirm-password">Confirmer le nouveau mot de passe</label>
+                            <input
+                                type="password"
+                                id="confirm-password"
+                                name="confirm_password"
+                                autocomplete="new-password"
+                            >
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ACTIONS -->
+                <div class="profile-form-actions">
+                    <button type="submit" class="save-btn">
+                        💾 Enregistrer les modifications
+                    </button>
                 </div>
-
-                <div class="form-group">
-                    <label>Nom d'utilisateur</label>
-                    <input
-                        type="text"
-                        name="username"
-                        value="{{ user.username }}">
-                </div>
-
-                <div class="form-group">
-                    <label>Adresse email</label>
-                    <input
-                        type="email"
-                        name="email"
-                        value="{{ user.email or '' }}">
-                </div>
-
-                <hr>
-
-                <div class="form-group">
-                    <label>Mot de passe actuel</label>
-                    <input
-                        type="password"
-                        name="old_password">
-                </div>
-
-                <div class="form-group">
-                    <label>Nouveau mot de passe</label>
-                    <input
-                        type="password"
-                        name="new_password">
-                </div>
-
-                <div class="form-group">
-                    <label>Confirmation</label>
-                    <input
-                        type="password"
-                        name="confirm_password">
-                </div>
-
-                <button class="save-btn">
-                    💾 Enregistrer
-                </button>
 
             </form>
-
         </div>
 
     </main>
@@ -291,6 +353,53 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 });
+
+/* Aperçu instantané de la photo de profil */
+const photoInput = document.getElementById("profile-photo-input");
+const photoPreview = document.getElementById("profile-photo-preview");
+
+if (photoInput && photoPreview) {
+    photoInput.addEventListener("change", function () {
+        const file = this.files[0];
+
+        if (!file) return;
+
+        // Vérification de la taille : 2 Mo maximum
+        if (file.size > 2 * 1024 * 1024) {
+            alert("La photo ne doit pas dépasser 2 Mo.");
+            this.value = "";
+            return;
+        }
+
+        // Vérification du type de fichier
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!allowedTypes.includes(file.type)) {
+            alert("Veuillez sélectionner une image JPG, PNG ou WEBP.");
+            this.value = "";
+            return;
+        }
+
+        // Création de l'aperçu
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+            if (photoPreview.tagName === "IMG") {
+                photoPreview.src = event.target.result;
+            } else {
+                const newImage = document.createElement("img");
+                newImage.id = "profile-photo-preview";
+                newImage.className = "profile-photo";
+                newImage.alt = "Nouvelle photo de profil";
+                newImage.src = event.target.result;
+
+                photoPreview.replaceWith(newImage);
+            }
+        };
+
+        reader.readAsDataURL(file);
+    });
+}
 </script>
 
 </html>

@@ -10,19 +10,8 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-            <span class="flash-text">{{ message }}</span>
-            <span class="flash-close" onclick="this.parentElement.remove()">✖</span>
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
-    <!-- SIDEBAR -->
+
+<!-- SIDEBAR -->
 <div class="dashboard-layout">
         
         <aside class="sidebar" id="sidebar">
@@ -179,6 +168,18 @@
             </div>
 
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                        <span class="flash-text">{{ message }}</span>
+                        <span class="flash-close" onclick="this.parentElement.remove()">✖</span>
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         <div class="actions-bar">
             <div class="export-buttons">
                 <a href="/fiche_pisteurs/{{ nom_pisteur }}/export/excel" class="excel-btn">
@@ -340,7 +341,28 @@
                         </td>
                         <td>{{ c.campagne }}</td>
                         <td>
-                            <button class="edit-btn"><a href="/pisteurs/edit_fiche/{{ c.id }}">✏️ Modifier</a></button>
+                            <button
+                                type="button"
+                                class="edit-btn"
+                                data-id="{{ c.id }}"
+                                data-pisteur="{{ c.pisteur }}"
+                                data-date="{{ c.date }}"
+                                data-prix="{{ c.prix }}"
+                                data-poids_net="{{ c.poids_net }}"
+                                data-poids_cumul="{{ c.poids_cumul }}"
+                                data-debit="{{ c.debit }}"
+                                data-debit_cumul="{{ c.debit_cumul }}"
+                                data-credit="{{ c.credit }}"
+                                data-credit_cumul="{{ c.credit_cumul }}"
+                                data-solde="{{ c.solde }}"
+                                data-sac_reçu="{{ c.sac_reçu }}"
+                                data-sac_livre="{{ c.sac_livre }}"
+                                data-sac_restant="{{ c.sac_restant }}"
+                                data-detail="{{ c.detail }}"
+                                data-campagne="{{ c.campagne }}"
+                                onclick="openEditFichePisteurModal(this)">
+                                ✏️ Modifier
+                            </button>
                         </td>
                         <td>
                             <form method="POST" action="/pisteurs/delete_fiche/{{ c.id }}">
@@ -356,10 +378,83 @@
             </table>
 
         </div>
-
     </main>
+    <!-- FENÊTRE MODALE : MODIFICATION FICHE PISTEUR -->
+    <div id="editFichePisteurModal" class="modal-overlay" aria-hidden="true">
 
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier Fiche Pisteur</h2>
+                    <p>Modifiez les informations de la fiche pisteur</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditFichePisteurModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editFichePisteurForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_date">Date</label>
+                        <input type="text" id="edit_date" name="date" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_detail">Detail</label>
+                        <input type="text" id="edit_detail" name="detail" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_poids_net">Poids net</label>
+                        <input type="text" id="edit_poids_net" name="poids_net" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_prix">Prix</label>
+                        <input type="text" id="edit_prix" name="prix" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_debit">Financement</label>
+                        <input type="text" id="edit_debit" name="debit" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_sac_reçu">Sac reçu</label>
+                        <input type="text" id="edit_sac_reçu" name="sac_reçu" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_sac_livre">Sac livré</label>
+                        <input type="text" id="edit_sac_livre" name="sac_livre" required>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="edit_campagne">Campagne</label>
+                        <input type="text" id="edit_campagne" name="campagne" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditFichePisteurModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
+</body>
 <script>
 function retour() {
     // retour à la page pisteur
@@ -455,5 +550,71 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditFichePisteurModal(button) {
 
+    const modal = document.getElementById("editFichePisteurModal");
+    const form = document.getElementById("editFichePisteurForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_date").value =
+        button.dataset.date;
+    document.getElementById("edit_detail").value =
+        button.dataset.detail;
+    document.getElementById("edit_poids_net").value =
+        button.dataset.poids_net;
+    document.getElementById("edit_prix").value =
+        button.dataset.prix;
+    document.getElementById("edit_debit").value =
+        button.dataset.debit;
+    document.getElementById("edit_sac_reçu").value =
+        button.dataset.sac_reçu;
+    document.getElementById("edit_sac_livre").value =
+        button.dataset.sac_livre;
+    document.getElementById("edit_campagne").value =
+        button.dataset.campagne;
+
+    form.action = `/pisteurs/update_fiche/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_campagne").focus();
+}
+function closeEditFichePisteurModal() {
+
+    const modal = document.getElementById("editFichePisteurModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editFichePisteurModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditFichePisteurModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditFichePisteurModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editFichePisteurForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Page introuvable - Copawotko Cajou{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <div class="error-code">404</div>
+    <h1>Page introuvable</h1>
+    <p>La page que vous recherchez n'existe pas ou a été déplacée.</p>
+
+    {% if session.get('user') %}
+        <a href="{{ url_for('dashboard') }}" class="error-home-btn">
+            Retour au tableau de bord
+        </a>
+    {% else %}
+        <a href="{{ url_for('login') }}" class="error-home-btn">
+            Retour à la connexion
+        </a>
+    {% endif %}
+</div>
+{% endblock %}

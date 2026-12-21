@@ -10,19 +10,8 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-            <span class="flash-text">{{ message }}</span>
-            <span class="flash-close" onclick="this.parentElement.remove()">✖</span>
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
-    <!-- SIDEBAR -->
+
+<!-- SIDEBAR -->
 <div class="dashboard-layout">
         
         <aside class="sidebar" id="sidebar">
@@ -179,6 +168,18 @@
             </div>
 
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                        <span class="flash-text">{{ message }}</span>
+                        <span class="flash-close" onclick="this.parentElement.remove()">✖</span>
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         <div class="actions-bar">
             <div class="export-buttons">
                 <a href="/fiche_clients/{{ nom_client }}/export/excel" class="excel-btn">
@@ -355,9 +356,32 @@
                                 {{ format_number_after(format_number(c.sac_restant)) }}
                             </strong>
                         </td>
-                        <td>{{ c.campagne }}</td>                        
+                        <td>{{ c.campagne }}</td>
                         <td>
-                            <button class="edit-btn"><a href="/clients/edit_fiche/{{ c.id }}">✏️ Modifier</a></button>
+                            <button
+                                type="button"
+                                class="edit-btn"
+                                data-id="{{ c.id }}"
+                                data-client="{{ c.client }}"
+                                data-cumul="{{ c.cumul }}"
+                                data-date="{{ c.date }}"
+                                data-date_dechargement="{{ c.date_dechargement }}"
+                                data-numero_camion="{{ c.numero_camion }}"
+                                data-numero_fiche="{{ c.numero_fiche }}"
+                                data-poids_net="{{ c.poids_net }}"
+                                data-cumul_poids_net="{{ c.cumul_poids_net }}"
+                                data-prix="{{ c.prix }}"
+                                data-montant_livraison="{{ c.montant_livraison }}"
+                                data-cumul_montant_livraison="{{ c.cumul_montant_livraison }}"
+                                data-resultat_livraison="{{ c.resultat_livraison }}"
+                                data-sac_reçu="{{ c.sac_reçu }}"
+                                data-sac_livre="{{ c.sac_livre }}"
+                                data-sac_restant="{{ c.sac_restant }}"
+                                data-montant="{{ c.montant }}"
+                                data-campagne="{{ c.campagne }}"
+                                onclick="openEditFicheClientModal(this)">
+                                ✏️ Modifier
+                            </button>
                         </td>
                         <td>
                             <form method="POST" action="/clients/delete_fiche/{{ c.id }}">
@@ -373,10 +397,92 @@
             </table>
         </div>
     </div>
-
     </main>
 
+    <!-- FENÊTRE MODALE : MODIFICATION FICHE CLIENT -->
+    <div id="editFicheClientModal" class="modal-overlay" aria-hidden="true">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier Fiche Client</h2>
+                    <p>Modifiez les informations de la fiche client</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditFicheClientModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editFicheClientForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_date">Date</label>
+                        <input type="text" id="edit_date" name="date" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_montant">Montant</label>
+                        <input type="text" id="edit_montant" name="montant" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_date_dechargement">Date de déchargement</label>
+                        <input type="text" id="edit_date_dechargement" name="date_dechargement" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_numero_camion">Numéro du camion</label>
+                        <input type="text" id="edit_numero_camion" name="numero_camion" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_numero_fiche">Numéro de la fiche</label>
+                        <input type="text" id="edit_numero_fiche" name="numero_fiche" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_poids_net">Poids net</label>
+                        <input type="text" id="edit_poids_net" name="poids_net" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_prix">Prix</label>
+                        <input type="text" id="edit_prix" name="prix" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_sac_reçu">Sac reçu</label>
+                        <input type="text" id="edit_sac_reçu" name="sac_reçu" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_sac_livre">Sac livré</label>
+                        <input type="text" id="edit_sac_livre" name="sac_livre" required>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="edit_campagne">Campagne</label>
+                        <input type="text" id="edit_campagne" name="campagne" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditFicheClientModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
+</body>
 <script>
 function retour() {
     window.location.href = "/clients";
@@ -471,5 +577,75 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditFicheClientModal(button) {
 
+    const modal = document.getElementById("editFicheClientModal");
+    const form = document.getElementById("editFicheClientForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_date").value =
+        button.dataset.date;
+    document.getElementById("edit_montant").value =
+        button.dataset.montant;
+    document.getElementById("edit_date_dechargement").value =
+        button.dataset.date_dechargement;
+    document.getElementById("edit_numero_camion").value =
+        button.dataset.numero_camion;
+    document.getElementById("edit_numero_fiche").value =
+        button.dataset.numero_fiche;
+    document.getElementById("edit_poids_net").value =
+        button.dataset.poids_net;
+    document.getElementById("edit_prix").value =
+        button.dataset.prix;
+    document.getElementById("edit_sac_reçu").value =
+        button.dataset.sac_reçu;
+    document.getElementById("edit_sac_livre").value =
+        button.dataset.sac_livre;
+    document.getElementById("edit_campagne").value =
+        button.dataset.campagne;
+
+    form.action = `/clients/update_fiche/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_campagne").focus();
+}
+function closeEditFicheClientModal() {
+
+    const modal = document.getElementById("editFicheClientModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editFicheClientModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditFicheClientModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditFicheClientModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editFicheClientForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

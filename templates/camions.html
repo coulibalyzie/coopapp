@@ -9,17 +9,7 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
+
 <!-- SIDEBAR -->
 <div class="dashboard-layout">
         
@@ -178,6 +168,17 @@
             </div>
 
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                    {{ message }}
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         <div class="actions-bar">
             <div class="export-buttons">
                 <a href="/transports/export/excel" class="excel-btn">
@@ -404,7 +405,21 @@
                                 <td>{{ format_number_after(format_number(c.nombre_sacs)) }}</td>
                                 <td>{{ c.etat }}</td>
                                 <td>
-                                    <button class="edit-btn"><a href="/transports/edit/{{ c.id }}">✏️ Modifier</a></button>
+                                    <button
+                                        type="button"
+                                        class="edit-btn"
+                                        data-id="{{ c.id }}"
+                                        data-camion="{{ c.camion }}"
+                                        data-client="{{ c.client }}"
+                                        data-date_depart="{{ c.date_depart }}"
+                                        data-destination="{{ c.destination }}"
+                                        data-quantite_poids="{{ c.quantite_poids }}"
+                                        data-nombre_sacs="{{ c.nombre_sacs }}"
+                                        data-campagne="{{ c.campagne }}"
+                                        data-etat="{{ c.etat }}"
+                                        onclick="openEditLivraisonModal(this)">
+                                        ✏️ Modifier
+                                    </button>
                                 </td> 
                                 <td>
                                     <form method="POST" action="/transports/delete/{{ c.id }}">
@@ -422,7 +437,79 @@
             </div>
         </div>
     </main>
+    <!-- FENÊTRE MODALE : MODIFICATION LIVRAISON -->
+    <div id="editLivraisonModal" class="modal-overlay" aria-hidden="true">
 
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier Livraison</h2>
+                    <p>Modifiez les informations de la livraison</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditLivraisonModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editLivraisonForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_camion">Camion</label>
+                        <input type="text" id="edit_camion" name="camion" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_client">Client</label>
+                        <input type="text" id="edit_client" name="client" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_campagne">Campagne</label>
+                        <input type="text" id="edit_campagne" name="campagne" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_date_depart">Date Entrée/Sortie</label>
+                        <input type="text" id="edit_date_depart" name="date_depart" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_destination">Destination</label>
+                        <input type="text" id="edit_destination" name="destination" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_quantite_poids">Quantité Poids</label>
+                        <input type="text" id="edit_quantite_poids" name="quantite_poids" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_nombre_sacs">Nombre sacs</label>
+                        <input type="text" id="edit_nombre_sacs" name="nombre_sacs" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_etat">Etat</label>
+                        <input type="text" id="edit_etat" name="etat" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditLivraisonModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
 
 </body>
@@ -501,5 +588,71 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditLivraisonModal(button) {
 
+    const modal = document.getElementById("editLivraisonModal");
+    const form = document.getElementById("editLivraisonForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_camion").value =
+        button.dataset.camion;
+    document.getElementById("edit_client").value =
+        button.dataset.client;
+    document.getElementById("edit_campagne").value =
+        button.dataset.campagne;
+    document.getElementById("edit_date_depart").value =
+        button.dataset.date_depart;
+    document.getElementById("edit_destination").value =
+        button.dataset.destination;
+    document.getElementById("edit_quantite_poids").value =
+        button.dataset.quantite_poids;
+    document.getElementById("edit_nombre_sacs").value =
+        button.dataset.nombre_sacs;
+    document.getElementById("edit_etat").value =
+        button.dataset.etat;
+
+    form.action = `/transports/update/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_camion").focus();
+}
+function closeEditLivraisonModal() {
+
+    const modal = document.getElementById("editLivraisonModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editLivraisonModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditLivraisonModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditLivraisonModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editLivraisonForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

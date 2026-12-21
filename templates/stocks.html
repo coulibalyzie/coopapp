@@ -10,17 +10,7 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
+
 <!-- SIDEBAR -->
 <div class="dashboard-layout">
         
@@ -178,6 +168,17 @@
             </div>
 
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                    {{ message }}
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         <div class="actions-bar">
             <div class="export-buttons">
                 <a href="/stocks/export/excel" class="excel-btn">
@@ -414,7 +415,20 @@
                                 <td>{{ format_number_after(format_number(c.nombre_sacs)) }}</td>
                                 <td>{{ c.campagne }}</td>
                                 <td>
-                                    <button class="edit-btn"><a href="/stocks/edit/{{ c.id }}">✏️ Modifier</a></button>
+                                    <button
+                                        type="button"
+                                        class="edit-btn"
+                                        data-id="{{ c.id }}"
+                                        data-produit="{{ c.produit }}"
+                                        data-type_mouvement="{{ c.type_mouvement }}"
+                                        data-quantite_poids="{{ c.quantite_poids }}"
+                                        data-nombre_sacs="{{ c.nombre_sacs }}"
+                                        data-date_mouvement="{{ c.date_mouvement }}"
+                                        data-campagne="{{ c.campagne }}"
+                                        data-created_at="{{ c.created_at }}"
+                                        onclick="openEditMouvementStockModal(this)">
+                                        ✏️ Modifier
+                                    </button>
                                 </td> 
                                 <td>
                                     <form method="POST" action="/stocks/delete/{{ c.id }}">
@@ -432,7 +446,71 @@
             </div>
         </div>
     </main>
+    <!-- FENÊTRE MODALE : MODIFICATION MOUVEMENT STOCK -->
+    <div id="editMouvementStockModal" class="modal-overlay" aria-hidden="true">
 
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier Mouvement Stock</h2>
+                    <p>Modifiez les informations du mouvement de stock</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditMouvementStockModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editMouvementStockForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_created_at">Date</label>
+                        <input type="text" id="edit_created_at" name="created_at" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_produit">Produit</label>
+                        <input type="text" id="edit_produit" name="produit" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_type_mouvement">Type de mouvement</label>
+                        <input type="text" id="edit_type_mouvement" name="type_mouvement" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_date_mouvement">Date Entrée/Sortie</label>
+                        <input type="text" id="edit_date_mouvement" name="date_mouvement" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_quantite_poids">Quantité Poids</label>
+                        <input type="text" id="edit_quantite_poids" name="quantite_poids" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_campagne">Campagne</label>
+                        <input type="text" id="edit_campagne" name="campagne" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditMouvementStockModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
 
 </body>
@@ -511,5 +589,67 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditMouvementStockModal(button) {
 
+    const modal = document.getElementById("editMouvementStockModal");
+    const form = document.getElementById("editMouvementStockForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_created_at").value =
+        button.dataset.created_at;
+    document.getElementById("edit_produit").value =
+        button.dataset.produit;
+    document.getElementById("edit_type_mouvement").value =
+        button.dataset.type_mouvement;
+    document.getElementById("edit_date_mouvement").value =
+        button.dataset.date_mouvement;
+    document.getElementById("edit_quantite_poids").value =
+        button.dataset.quantite_poids;
+    document.getElementById("edit_campagne").value =
+        button.dataset.campagne;
+
+    form.action = `/stocks/update/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_produit").focus();
+}
+function closeEditMouvementStockModal() {
+
+    const modal = document.getElementById("editMouvementStockModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editMouvementStockModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditMouvementStockModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditMouvementStockModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editMouvementStockForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

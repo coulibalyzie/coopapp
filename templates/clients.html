@@ -10,18 +10,7 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
-    <!-- SIDEBAR -->
+<!-- SIDEBAR -->
 <div class="dashboard-layout">
         
         <aside class="sidebar" id="sidebar">
@@ -178,6 +167,17 @@
             </div>
 
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                    {{ message }}
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         <div class="actions-bar">
             <div class="export-buttons ">
                 <a href="/clients/export/excel" class="excel-btn">
@@ -292,7 +292,17 @@
                             </td> 
 
                             <td>
-                                <button class="edit-btn"><a href="/clients/edit/{{ c.id }}">✏️ Modifier</a></button>
+                                <button
+                                    type="button"
+                                    class="edit-btn"
+                                    data-id="{{ c.id }}"
+                                    data-nom="{{ c.nom }}"
+                                    data-contact="{{ c.contact }}"
+                                    data-localisation="{{ c.localisation }}"
+                                    data-campagne="{{ c.campagne }}"
+                                    onclick="openEditClientModal(this)">
+                                    ✏️ Modifier
+                                </button>
                             </td> 
                             <td>
                                 <form method="POST" action="/clients/delete/{{ c.id }}">
@@ -310,6 +320,70 @@
         </div>
         </div>
     </main>
+
+    <!-- FENÊTRE MODALE : MODIFICATION CLIENT -->
+    <div id="editClientModal" class="modal-overlay" aria-hidden="true">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier client</h2>
+                    <p>Modifiez les informations du client</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditClientModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editClientForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_nom">Nom</label>
+                        <input type="text" id="edit_nom" name="nom" required>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="edit_contact">Contact</label>
+                        <input type="text" id="edit_contact" name="contact" required>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="edit_localisation">Localisation</label>
+                        <input type="text" id="edit_localisation"
+                            name="localisation" required>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="edit_campagne">Campagne</label>
+                        <input type="text" id="edit_campagne"
+                            name="campagne" required>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditClientModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 
 </div>
 
@@ -387,6 +461,68 @@ document.addEventListener("DOMContentLoaded", function () {
             setMenuState(false);
         }
     });
+});
+</script>
+<script>
+function openEditClientModal(button) {
+
+    const modal = document.getElementById("editClientModal");
+    const form = document.getElementById("editClientForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_nom").value =
+        button.dataset.nom;
+
+    document.getElementById("edit_contact").value =
+        button.dataset.contact;
+
+    document.getElementById("edit_localisation").value =
+        button.dataset.localisation;
+
+    document.getElementById("edit_campagne").value =
+        button.dataset.campagne;
+
+    form.action = `/clients/update/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_nom").focus();
+}
+function closeEditClientModal() {
+
+    const modal = document.getElementById("editClientModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editClientModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditClientModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditClientModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editClientForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
 });
 </script>
 

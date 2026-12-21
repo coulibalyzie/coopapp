@@ -10,17 +10,7 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
+
 <!-- SIDEBAR -->
 <div class="dashboard-layout">
         
@@ -179,6 +169,17 @@
             </div>
 
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                    {{ message }}
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         <div class="actions-bar">
             <div class="export-buttons">
                 <a href="/pisteurs/export/excel" class="excel-btn">
@@ -290,7 +291,17 @@
                                     <button class="select-btn"><a href="/pisteurs/select/{{ c.nom }}/{{ c.campagne}}">🔍 Voir fiche</a></button>
                                 </td>
                                 <td>
-                                    <button class="edit-btn"><a href="/pisteurs/edit/{{ c.id }}">✏️ Modifier</a></button>
+                                    <button
+                                        type="button"
+                                        class="edit-btn"
+                                        data-id="{{ c.id }}"
+                                        data-nom="{{ c.nom }}"
+                                        data-zone="{{ c.zone }}"
+                                        data-contact="{{ c.contact }}"
+                                        data-campagne="{{ c.campagne }}"
+                                        onclick="openEditPisteurModal(this)">
+                                        ✏️ Modifier
+                                    </button>
                                 </td>
                                 
                                 <td>
@@ -309,7 +320,67 @@
             </div>
         </div>
     </main>
+    
+    <!-- FENÊTRE MODALE : MODIFICATION PISTEUR -->
+    <div id="editPisteurModal" class="modal-overlay" aria-hidden="true">
 
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier pisteur</h2>
+                    <p>Modifiez les informations du pisteur</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditPisteurModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editPisteurForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_nom">Nom</label>
+                        <input type="text" id="edit_nom" name="nom" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_zone">Zone</label>
+                        <input type="text" id="edit_zone"
+                            name="zone" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_contact">Contact</label>
+                        <input type="text" id="edit_contact" name="contact" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_campagne">Campagne</label>
+                        <input type="text" id="edit_campagne"
+                            name="campagne" required>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditPisteurModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
 
 </body>
@@ -388,5 +459,63 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditPisteurModal(button) {
 
+    const modal = document.getElementById("editPisteurModal");
+    const form = document.getElementById("editPisteurForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_nom").value =
+        button.dataset.nom;
+    document.getElementById("edit_zone").value =
+        button.dataset.zone;
+    document.getElementById("edit_contact").value =
+        button.dataset.contact;
+    document.getElementById("edit_campagne").value =
+        button.dataset.campagne;
+
+    form.action = `/pisteurs/update/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_nom").focus();
+}
+function closeEditPisteurModal() {
+
+    const modal = document.getElementById("editPisteurModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editPisteurModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditPisteurModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditPisteurModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editPisteurForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

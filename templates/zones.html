@@ -10,17 +10,7 @@
 </head>
 
 <body>
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-message" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
+
 <!-- SIDEBAR -->
 <div class="dashboard-layout">
         
@@ -179,6 +169,17 @@
             </div>
 
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flash-message" class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                    {{ message }}
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
         <div class="actions-bar">
             <div class="export-buttons">
                 <a href="/zones/export/excel" class="excel-btn">
@@ -241,7 +242,15 @@
                                 <td>{{ c.nom }}</td>
                                 <td>{{ c.nombre_pisteur }}</td>
                                 <td>
-                                    <button class="edit-btn"><a href="/zones/edit/{{ c.id }}">✏️ Modifier</a></button>
+                                    <button
+                                        type="button"
+                                        class="edit-btn"
+                                        data-id="{{ c.id }}"
+                                        data-nom="{{ c.nom }}"
+                                        data-nombre_pisteur="{{ c.nombre_pisteur }}"
+                                        onclick="openEditZoneModal(this)">
+                                        ✏️ Modifier
+                                    </button>
                                 </td> 
                                 <td>
                                     <form method="POST" action="/zones/delete/{{ c.id }}">
@@ -259,7 +268,57 @@
             </div>
         </div>
     </main>
+    <!-- FENÊTRE MODALE : MODIFICATION ZONE -->
+    <div id="editZoneModal" class="modal-overlay" aria-hidden="true">
 
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>✏️ Modifier zone</h2>
+                    <p>Modifiez les informations de la zone</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        onclick="closeEditZoneModal()"
+                        aria-label="Fermer">
+                    &times;
+                </button>
+            </div>
+
+            <form id="editZoneForm" method="POST">
+
+                <div class="form-group">
+
+                    <div class="form-row">
+                        <label for="edit_nom">Nom</label>
+                        <input type="text" id="edit_nom" name="nom" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="edit_nombre">Nombre</label>
+                        <input type="text" id="edit_nombre"
+                            name="nombre_pisteur" required>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="edit-btn">
+                        💾 Enregistrer
+                    </button>
+
+                    <button type="button"
+                            class="cancel-btn"
+                            onclick="closeEditZoneModal()">
+                        Annuler
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
 </div>
 
 </body>
@@ -338,5 +397,59 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<script>
+function openEditZoneModal(button) {
 
+    const modal = document.getElementById("editZoneModal");
+    const form = document.getElementById("editZoneForm");
+
+    if (!modal || !form) {
+        console.error("Fenêtre modale ou formulaire introuvable.");
+        return;
+    }
+
+    document.getElementById("edit_nom").value =
+        button.dataset.nom;
+    document.getElementById("edit_nombre").value =
+        button.dataset.nombre_pisteur;
+
+    form.action = `/zones/update/${button.dataset.id}`;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("edit_nom").focus();
+}
+function closeEditZoneModal() {
+
+    const modal = document.getElementById("editZoneModal");
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+
+// Fermer en cliquant à l'extérieur
+document.getElementById("editZoneModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeEditZoneModal();
+    }
+});
+
+// Fermer avec Échap
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeEditZoneModal();
+    }
+});
+
+// Confirmation avant enregistrement
+document.getElementById("editZoneForm").addEventListener("submit", function(event) {
+    if (!confirm("Confirmer la modification ?")) {
+        event.preventDefault();
+    }
+});
+</script>
 </html>

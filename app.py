@@ -656,165 +656,192 @@ def reset_password(token):
 def dashboard():
     if "user" not in session:
         return redirect("/")
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(buffered = True)
 
-    conn = get_db_connection()
-    cursor = conn.cursor(buffered = True)
+        cursor.execute(
+            "SELECT photo FROM utilisateur WHERE username=%s", (session["user"],)
+            )
+        user_photo = cursor.fetchone()
+        # Comptage des données
+        cursor.execute("SELECT COUNT(*) FROM client")
+        nb_clients = cursor.fetchone()[0]
 
-    cursor.execute("SELECT photo FROM utilisateur WHERE username=%s", (session["user"],))
-    user_photo = cursor.fetchone()
-    # Comptage des données
-    cursor.execute("SELECT COUNT(*) FROM client")
-    nb_clients = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM pisteur")
+        nb_pisteurs = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM pisteur")
-    nb_pisteurs = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM zone")
+        nb_zones = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM zone")
-    nb_zones = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM mission_camion WHERE etat = 'LIVRE'")
+        nb_livraisons = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM mission_camion WHERE etat = 'LIVRE'")
-    nb_livraisons = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM campagne")
+        nb_campagnes = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM campagne")
-    nb_campagnes = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM produit")
+        nb_produits = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM produit")
-    nb_produits = cursor.fetchone()[0]
+        cursor.execute("SELECT DISTINCT produit FROM mouvement_stock")
+        produit_stock = cursor.fetchall()
+        nb_produit_stock = len(produit_stock)
 
-    cursor.execute("SELECT DISTINCT produit FROM mouvement_stock")
-    produit_stock = cursor.fetchall()
-    nb_produit_stock = len(produit_stock)
+        # ======================================
+        # Répartition des pisteurs par zone
+        # ======================================
 
-    # ======================================
-    # Répartition des pisteurs par zone
-    # ======================================
-
-    cursor.execute("""
-        SELECT nom, nombre_pisteur
-        FROM zone
-        ORDER BY nombre_pisteur DESC
-    """)
-
-    pisteurs_zone = cursor.fetchall()
-
-    zones_labels = [row[0] for row in pisteurs_zone]
-    zones_values = [row[1] for row in pisteurs_zone]
-
-    # ======================================
-    # Répartition des clients par ville
-    # ======================================
-
-    cursor.execute("""
-        SELECT localisation, COUNT(*)
-        FROM client
-        GROUP BY localisation
-        ORDER BY COUNT(*) DESC
-    """)
-
-    clients_ville = cursor.fetchall()
-
-    villes_labels = [row[0] for row in clients_ville]
-    villes_values = [row[1] for row in clients_ville]
-
-    # =============================================
-    # comparaison des performances entre campagnes
-    # =============================================
-
-    cursor.execute("""
-        SELECT
-            campagne,
-            SUM(CAST(REPLACE(cumul,' ','') AS UNSIGNED)) AS total_cumul
-        FROM fiche_client
-        WHERE id IN (
-            SELECT MAX(id)
-            FROM fiche_client
-            GROUP BY client, campagne
-        )
-        GROUP BY campagne
-        ORDER BY campagne
+        cursor.execute("""
+            SELECT nom, nombre_pisteur
+            FROM zone
+            ORDER BY nombre_pisteur DESC
         """)
 
-    campagnes_data = cursor.fetchall()
+        pisteurs_zone = cursor.fetchall()
 
-    campagnes_labels = [row[0] for row in campagnes_data]
-    campagnes_values = [float(row[1]) for row in campagnes_data]
+        zones_labels = [row[0] for row in pisteurs_zone]
+        zones_values = [row[1] for row in pisteurs_zone]
 
-    cursor.execute("""
-        SELECT
-            produit,
+        # ======================================
+        # Répartition des clients par ville
+        # ======================================
 
-            SUM(
-                CASE
-                    WHEN type_mouvement='ENTREE'
-                    THEN quantite_poids
-                    ELSE -quantite_poids
-                END
-            ) AS poids,
+        cursor.execute("""
+            SELECT localisation, COUNT(*)
+            FROM client
+            GROUP BY localisation
+            ORDER BY COUNT(*) DESC
+        """)
 
-            SUM(
-                CASE
-                    WHEN type_mouvement='ENTREE'
-                    THEN nombre_sacs
-                    ELSE -nombre_sacs
-                END
-            ) AS sacs
+        clients_ville = cursor.fetchall()
 
-        FROM mouvement_stock
-        GROUP BY produit
-        ORDER BY produit
-    """)
+        villes_labels = [row[0] for row in clients_ville]
+        villes_values = [row[1] for row in clients_ville]
 
-    stocks = cursor.fetchall()
+        # =============================================
+        # comparaison des performances entre campagnes
+        # =============================================
 
-    cursor.execute("""
-        SELECT
-            campagne,
-            client,
-            destination,
+        cursor.execute("""
+            SELECT
+                campagne,
+                SUM(CAST(REPLACE(cumul,' ','') AS UNSIGNED)) AS total_cumul
+            FROM fiche_client
+            WHERE id IN (
+                SELECT MAX(id)
+                FROM fiche_client
+                GROUP BY client, campagne
+            )
+            GROUP BY campagne
+            ORDER BY campagne
+            """)
 
-            COUNT(*) AS nombre_livraisons,
+        campagnes_data = cursor.fetchall()
 
-            SUM(quantite_poids) AS poids_total,
+        campagnes_labels = [row[0] for row in campagnes_data]
+        campagnes_values = [float(row[1]) for row in campagnes_data]
 
-            SUM(nombre_sacs) AS sacs_total
+        # Etat des stocks
+        cursor.execute("""
+            SELECT
+                produit,
 
-        FROM mission_camion
+                SUM(
+                    CASE
+                        WHEN type_mouvement='ENTREE'
+                        THEN quantite_poids
+                        ELSE -quantite_poids
+                    END
+                ) AS poids,
 
-        WHERE etat = 'LIVRE'
-        GROUP BY campagne, client, destination
-        ORDER BY campagne DESC, client, destination
-    """)
-    livraisons = cursor.fetchall()
+                SUM(
+                    CASE
+                        WHEN type_mouvement='ENTREE'
+                        THEN nombre_sacs
+                        ELSE -nombre_sacs
+                    END
+                ) AS sacs
 
-    cursor.close()
-    conn.close()
+            FROM mouvement_stock
+            GROUP BY produit
+            ORDER BY produit
+        """)
+
+        stocks = cursor.fetchall()
+
+        # Livraisons effectuées
+        cursor.execute("""
+            SELECT
+                campagne,
+                client,
+                destination,
+
+                COUNT(*) AS nombre_livraisons,
+
+                SUM(quantite_poids) AS poids_total,
+
+                SUM(nombre_sacs) AS sacs_total
+
+            FROM mission_camion
+
+            WHERE etat = 'LIVRE'
+            GROUP BY campagne, client, destination
+            ORDER BY campagne DESC, client, destination
+        """)
+        livraisons = cursor.fetchall()
+
+        # Preparation des données avant fermeture
+        dashboard_data = {
+            "user": session["user"],
+            "role": session["role"],
+            "photo": user_photo[0] if user_photo else None,
+            "stocks": stocks,
+            "nb_clients": nb_clients,
+            "nb_pisteurs": nb_pisteurs,
+            "nb_zones": nb_zones,
+            "nb_livraisons": nb_livraisons,
+            "nb_campagnes": nb_campagnes,
+            "nb_produits": nb_produits,
+            "format_number": clean_number,
+            "format_number_after": format_number_after,
+            "zones_labels": zones_labels,
+            "zones_values": zones_values,
+            "villes_labels": villes_labels,
+            "villes_values": villes_values,
+            "campagnes_labels": campagnes_labels,
+            "campagnes_values": campagnes_values,
+            "nb_produit_stock": nb_produit_stock,
+            "livraisons": livraisons
+        }
+    except mysql.connector.Error:
+        app.logger.exception(
+            "Erreur MySQL lors du chargement du dashboard."
+        )
+        return render_template("errors/500.html"),500
+    except Exception:
+        app.logger.exception(
+            "Erreur inattendue lors du chargement du dashboard."
+        )
+        return render_template("errors/500.html"),500
+    finally:
+        if cursor is not None:
+            try:
+                cursor.close()
+            except mysql.connector.Error:
+                app.logger.exception(
+                    "Erreur lors de la fermeture du curseur du dashboard."
+                )
+        if conn is not None:
+            try:
+                conn.close()
+            except mysql.connector.Error:
+                app.logger.exception(
+                    "Erreur lors de la fermeture de la connexion du dashboard."
+                )
     return render_template(
-        "dashboard.html",
-        user=session["user"],
-        role=session["role"],
-        photo = user_photo[0],
-        stocks = stocks,
-        nb_clients=nb_clients,
-        nb_pisteurs=nb_pisteurs,
-        nb_zones=nb_zones,
-        nb_livraisons=nb_livraisons,
-        nb_campagnes=nb_campagnes,
-        nb_produits=nb_produits,
-        format_number = clean_number,
-        format_number_after = format_number_after,
-
-        zones_labels=zones_labels,
-        zones_values=zones_values,
-
-        villes_labels=villes_labels,
-        villes_values=villes_values,
-
-        campagnes_labels=campagnes_labels,
-        campagnes_values=campagnes_values,
-
-        nb_produit_stock = nb_produit_stock,
-
-        livraisons = livraisons
+        "dashboard.html",**dashboard_data
     )
 #----------------------------------------------------------------
 # Routes clients

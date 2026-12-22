@@ -889,7 +889,8 @@ def clients():
         role = session["role"], photo = user_photo["photo"] if user_photo else None)
 @app.route("/clients/add", methods = ["POST"])
 def add_client():
-    
+    if "user" not in session:
+            return redirect("/")
     nom = request.form["nom"]
     contact = request.form["contact"]
     localisation = request.form["localisation"]
@@ -906,6 +907,8 @@ def add_client():
     return redirect("/clients")
 @app.route("/clients/delete/<int:id>", methods=["POST"])
 def delete_client(id):
+    if "user" not in session:
+            return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -916,6 +919,8 @@ def delete_client(id):
     return redirect("/clients")
 @app.route("/clients/edit/<int:id>", methods=["GET"])
 def edit_client(id):
+    if "user" not in session:
+            return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
 
@@ -925,6 +930,8 @@ def edit_client(id):
     return render_template("edit_client.html", client = client)
 @app.route("/clients/update/<int:id>", methods = ["POST"])
 def update_client(id):
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
     contact = request.form["contact"]
     localisation = request.form["localisation"]
@@ -1049,6 +1056,8 @@ def select_client(nom, campagne):
         role = session["role"], format_number=clean_number, format_number_after=format_number_after, photo=user_photo["photo"] if user_photo else None)
 @app.route("/clients/<nom>")
 def voir_client(nom):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -1091,6 +1100,8 @@ def delete_client_fiche(id):
 
 @app.route("/clients/edit_fiche/<int:id>", methods = ["GET"])
 def edit_fiche_client(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary = True, buffered=True)
 
@@ -1100,6 +1111,8 @@ def edit_fiche_client(id):
     return render_template("edit_fiche_client.html", client = client)
 @app.route("/clients/update_fiche/<int:id>", methods = ["POST"])
 def update_fiche_client(id):
+    if "user" not in session:
+        return redirect("/")
     montant = request.form["montant"]
     date = request.form["date"]
     date_dechargement = request.form["date_dechargement"]
@@ -1140,6 +1153,8 @@ def update_fiche_client(id):
     return redirect(url_for("select_client", nom = client_nom, campagne = campagne))
 @app.route("/clients/fiche_clients/add", methods=["POST"])
 def add_fiche_client():
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["client"]
     montant = request.form["montant"]
     date = request.form["date"]
@@ -1206,7 +1221,8 @@ def add_fiche_client():
     return redirect(url_for("select_client", nom = nom, campagne = campagne))
 @app.route("/clients/export/excel")
 def export_clients_excel():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT nom, contact, localisation FROM client"
@@ -1223,7 +1239,8 @@ def export_clients_excel():
     )
 @app.route("/clients/export/pdf")
 def export_clients_pdf():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -1320,7 +1337,8 @@ def export_clients_pdf():
 #------------------------------
 @app.route("/fiche_clients/<nom>/export/excel")
 def export_fiche_clients_excel(nom):
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT date, montant, cumul, date_dechargement, numero_camion, numero_fiche, poids_net, cumul_poids_net, prix, montant_livraison, cumul_montant_livraison, resultat_livraison, sac_reçu, sac_livre, sac_restant, campagne FROM fiche_client WHERE client = %s"
@@ -1337,7 +1355,8 @@ def export_fiche_clients_excel(nom):
     )
 @app.route("/fiche_clients/<nom>/export/pdf")
 def export_fiche_clients_pdf(nom):
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -1460,6 +1479,8 @@ def pisteurs():
     return render_template("pisteurs.html", campagnes = campagnes, pisteurs = data, user = session["user"],role = session["role"],photo = user_photo["photo"] if user_photo else None)
 @app.route("/pisteurs/add", methods=["POST"])
 def add_pisteur():
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
     zone = request.form["zone"]
     contact = request.form["contact"]
@@ -1498,6 +1519,8 @@ def add_pisteur():
     return redirect("/pisteurs")
 @app.route("/pisteurs/delete/<int:id>", methods=["POST"])
 def delete_pisteur(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -1523,6 +1546,8 @@ def delete_pisteur(id):
     return redirect("/pisteurs")
 @app.route("/pisteurs/edit/<int:id>", methods=["GET"])
 def edit_pisteur(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
 
@@ -1532,6 +1557,8 @@ def edit_pisteur(id):
     return render_template("edit_pisteur.html", pisteur = pisteur)
 @app.route("/pisteurs/update/<int:id>", methods=["POST"])
 def update_pisteur(id):
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
     zone = request.form["zone"]
     contact = request.form["contact"]
@@ -1684,6 +1711,8 @@ def select_pisteur(nom, campagne):
         role=session["role"], format_number = clean_number, format_number_after = format_number_after, photo = user_photo["photo"] if user_photo else None)
 @app.route("/pisteurs/<nom>")
 def voir_pisteur(nom):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -1726,6 +1755,8 @@ def delete_pisteur_fiche(id):
 
 @app.route("/pisteurs/edit_fiche/<int:id>", methods=["GET"])
 def edit_fiche_pisteur(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary = True, buffered=True)
 
@@ -1735,6 +1766,8 @@ def edit_fiche_pisteur(id):
     return render_template("edit_fiche_pisteur.html", pisteur = pisteur)
 @app.route("/pisteurs/update_fiche/<int:id>", methods = ["POST"])
 def update_fiche_pisteur(id):
+    if "user" not in session:
+        return redirect("/")
     date = request.form["date"]
 
     prix = float(request.form["prix"].replace(" ", ""))
@@ -1776,6 +1809,8 @@ def update_fiche_pisteur(id):
 
 @app.route("/pisteurs/fiche_pisteur/add", methods = ["POST"])
 def add_fiche_pisteur():
+    if "user" not in session:
+        return redirect("/")
     pisteur = request.form["pisteur"]
     date = request.form["date"]
 
@@ -1852,7 +1887,8 @@ def add_fiche_pisteur():
     return redirect(url_for("select_pisteur", nom = pisteur, campagne = campagne))
 @app.route("/pisteurs/export/excel")
 def export_pisteurs_excel():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT nom, contact, zone FROM pisteur"
@@ -1869,7 +1905,8 @@ def export_pisteurs_excel():
     )
 @app.route("/pisteurs/export/pdf")
 def export_pisteurs_pdf():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -1877,22 +1914,16 @@ def export_pisteurs_pdf():
         SELECT nom, contact, zone
         FROM pisteur
     """)
-
     data = cursor.fetchall()
-
     file_path = "pisteurs.pdf"
-
     pdf = SimpleDocTemplate(file_path, pagesize=landscape(letter))
-
     elements = []
 
     # =========================
     # LOGO
     # =========================
     logo_path = os.path.join("static", "images", "logo.png")
-
     logo = Image(logo_path, width=80, height=80)
-
     elements.append(logo)
 
     # espace
@@ -1965,7 +1996,8 @@ def export_pisteurs_pdf():
     )
 @app.route("/fiche_pisteurs/<nom>/export/excel")
 def export_fiche_pisteurs_excel(nom):
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT detail, date, prix, poids_net, poids_cumul, debit, debit_cumul, credit, credit_cumul, solde, sac_reçu, sac_livre, sac_restant, campagne FROM fiche_pisteur WHERE pisteur = %s"
@@ -1979,7 +2011,8 @@ def export_fiche_pisteurs_excel(nom):
     return send_file(file_path, as_attachment=True)
 @app.route("/fiche_pisteurs/<nom>/export/pdf")
 def export_fiche_pisteurs_pdf(nom):
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -2193,6 +2226,9 @@ def mission_camions():
         role = session["role"], clients = clients, campagne_selected = campagne_selected, destination_selected = destination_selected, client_selected = client_selected, photo = user_photo["photo"] if user_photo else None)
 @app.route("/transports/add", methods=["POST"])
 def add_mission_camions():
+    if "user" not in session:
+        return redirect("/")
+    
     camion = request.form["camion"]
     client = request.form["client"]
     campagne = request.form["campagne"]
@@ -2214,6 +2250,8 @@ def add_mission_camions():
     return redirect(url_for("mission_camions"))
 @app.route("/transports/delete/<int:id>", methods=["POST"])
 def delete_mission_camion(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered = True)
 
@@ -2224,6 +2262,8 @@ def delete_mission_camion(id):
     return redirect("/transports")
 @app.route("/transports/edit/<int:id>", methods=["GET"])
 def edit_mission_camion(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
 
@@ -2233,6 +2273,8 @@ def edit_mission_camion(id):
     return render_template("edit_mission_camion.html", livraison = livraison)
 @app.route("/transports/update/<int:id>", methods=["POST"])
 def update_mission_camion(id):
+    if "user" not in session:
+        return redirect("/")
     camion = request.form["camion"]
     client = request.form["client"]
     campagne = request.form["campagne"]
@@ -2257,7 +2299,8 @@ def update_mission_camion(id):
     return redirect(url_for("mission_camions"))
 @app.route("/transports/export/excel")
 def export_mission_camion_excel():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT * FROM mission_camion"
@@ -2274,7 +2317,8 @@ def export_mission_camion_excel():
     )
 @app.route("/transports/export/pdf")
 def export_mission_camion_pdf():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -2405,6 +2449,8 @@ def zones():
         role=session["role"], photo = user_photo["photo"] if user_photo else None)
 @app.route("/zones/add", methods=["POST"])
 def add_zone():
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
     nombre_pisteur = request.form["nombre_pisteur"]
 
@@ -2419,6 +2465,8 @@ def add_zone():
     return redirect("/zones")
 @app.route("/zones/delete/<int:id>", methods=["POST"])
 def delete_zone(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -2429,6 +2477,8 @@ def delete_zone(id):
     return redirect("/zones")
 @app.route("/zones/edit/<int:id>", methods=["GET"])
 def edit_zone(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
 
@@ -2438,6 +2488,8 @@ def edit_zone(id):
     return render_template("edit_zone.html", zone=zone)
 @app.route("/zones/update/<int:id>", methods=["POST"])
 def update_zone(id):
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
     nombre_pisteur = request.form["nombre_pisteur"]
 
@@ -2455,7 +2507,8 @@ def update_zone(id):
     return redirect("/zones")
 @app.route("/zones/export/excel")
 def export_zones_excel():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT nom, nombre_pisteur FROM zone"
@@ -2472,7 +2525,8 @@ def export_zones_excel():
     )
 @app.route("/zones/export/pdf")
 def export_zones_pdf():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -2596,6 +2650,8 @@ def produits():
         role=session["role"], photo = user_photo["photo"] if user_photo else None)
 @app.route("/produits/add", methods=["POST"])
 def add_produit():
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
 
     conn = get_db_connection()
@@ -2609,6 +2665,8 @@ def add_produit():
     return redirect("/produits")
 @app.route("/produits/delete/<int:id>", methods=["POST"])
 def delete_produit(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -2619,6 +2677,8 @@ def delete_produit(id):
     return redirect("/produits")
 @app.route("/produits/edit/<int:id>", methods=["GET"])
 def edit_produit(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
 
@@ -2628,6 +2688,8 @@ def edit_produit(id):
     return render_template("edit_produit.html", produit=produit)
 @app.route("/produits/update/<int:id>", methods=["POST"])
 def update_produit(id):
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
 
     conn = get_db_connection()
@@ -2644,7 +2706,8 @@ def update_produit(id):
     return redirect("/produits")
 @app.route("/produits/export/excel")
 def export_produits_excel():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT nom FROM produit"
@@ -2661,7 +2724,8 @@ def export_produits_excel():
     )
 @app.route("/produits/export/pdf")
 def export_produits_pdf():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -2891,6 +2955,8 @@ def stocks():
         role = session["role"], produits = produits, campagne_selected = campagne_selected, produit_selected = produit_selected, photo = user_photo["photo"] if user_photo else None)
 @app.route("/stocks/add", methods=["POST"])
 def add_stock():
+    if "user" not in session:
+        return redirect("/")
     created_at = request.form["created_at"]
     produit = request.form["produit"]
     type_mouvement = request.form["type_mouvement"]
@@ -2912,6 +2978,8 @@ def add_stock():
     return redirect(url_for("stocks"))
 @app.route("/stocks/delete/<int:id>", methods=["POST"])
 def delete_stock(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -2922,6 +2990,8 @@ def delete_stock(id):
     return redirect("/stocks")
 @app.route("/stocks/edit/<int:id>", methods=["GET"])
 def edit_stock(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
 
@@ -2976,7 +3046,8 @@ def update_stock(id):
     return redirect(url_for("stocks"))
 @app.route("/stocks/export/excel")
 def export_stocks_excel():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT * FROM mouvement_stock"
@@ -2993,7 +3064,8 @@ def export_stocks_excel():
     )
 @app.route("/stocks/export/pdf")
 def export_stocks_pdf():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -3124,6 +3196,8 @@ def campagnes():
         role=session["role"], photo = user_photo["photo"] if user_photo else None)
 @app.route("/campagnes/add", methods=["POST"])
 def add_campagne():
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
     statut = request.form["statut"]
 
@@ -3138,6 +3212,8 @@ def add_campagne():
     return redirect("/campagnes")
 @app.route("/campagnes/delete/<int:id>", methods=["POST"])
 def delete_campagne(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -3148,6 +3224,8 @@ def delete_campagne(id):
     return redirect("/campagnes")
 @app.route("/campagnes/edit/<int:id>", methods=["GET"])
 def edit_campagne(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
 
@@ -3157,6 +3235,8 @@ def edit_campagne(id):
     return render_template("edit_campagnes.html", campagne=campagne)
 @app.route("/campagnes/update/<int:id>", methods=["POST"])
 def update_campagne(id):
+    if "user" not in session:
+        return redirect("/")
     nom = request.form["nom"]
     statut = request.form["statut"]
 
@@ -3174,7 +3254,8 @@ def update_campagne(id):
     return redirect("/campagnes")
 @app.route("/campagnes/export/excel")
 def export_campagnes_excel():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT nom, statut FROM campagne"
@@ -3191,7 +3272,8 @@ def export_campagnes_excel():
     )
 @app.route("/campagnes/export/pdf")
 def export_campagnes_pdf():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -3516,6 +3598,8 @@ def users():
     )
 @app.route("/users/add", methods=["POST"])
 def add_user():
+    if "user" not in session:
+        return redirect("/")
     username = request.form.get("username", "").strip()
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
@@ -3603,6 +3687,8 @@ def add_user():
     return redirect("/users")
 @app.route("/users/delete/<int:id>", methods=["POST"])
 def delete_user(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 
@@ -3613,6 +3699,8 @@ def delete_user(id):
     return redirect("/users")
 @app.route("/users/edit/<int:id>", methods=["GET"])
 def edit_user(id):
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True, buffered=True)
 
@@ -3622,6 +3710,8 @@ def edit_user(id):
     return render_template("edit_user.html", user=user)
 @app.route("/users/update/<int:id>", methods=["POST"])
 def update_user(id):
+    if "user" not in session:
+        return redirect("/")
     username = request.form["username"]
     email = request.form["email"]
     password = request.form["password"]
@@ -3651,7 +3741,8 @@ def update_user(id):
     return redirect("/users")
 @app.route("/users/export/excel")
 def export_users_excel():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
 
     query = "SELECT username, email, role FROM utilisateur"
@@ -3668,7 +3759,8 @@ def export_users_excel():
     )
 @app.route("/users/export/pdf")
 def export_users_pdf():
-
+    if "user" not in session:
+        return redirect("/")
     conn = get_db_connection()
     cursor = conn.cursor(buffered=True)
 

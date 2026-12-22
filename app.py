@@ -3571,7 +3571,7 @@ def users():
         return redirect("/")
     role = session["role"]
     if role != "Admin":
-        return render_template("acces-denied.html")
+        return render_template("errors/acces-denied.html")
     search = request.args.get("search", "").strip()
 
     conn = get_db_connection()

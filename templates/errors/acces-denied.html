@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Erreur serveur - Copawotko Cajou{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <div class="error-code">Accès refusé</div>
+    <h1>Une erreur est survenue</h1>
+    <p>Nous rencontrons actuellement un problème technique. Veuillez réessayer ultérieurement.</p>
+
+    {% if session.get('user') %}
+        <a href="{{ url_for('dashboard') }}" class="error-home-btn">
+            Retour au tableau de bord
+        </a>
+    {% else %}
+        <a href="{{ url_for('login') }}" class="error-home-btn">
+            Retour à la connexion
+        </a>
+    {% endif %}
+</div>
+{% endblock %}
